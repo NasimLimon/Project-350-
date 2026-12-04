@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Software Society, SUST — Full-Stack Web Application
 
 Full-stack web application for **Software Society, SUST** built with **HTML/CSS/JavaScript**, **Node.js**, **Express.js**, and **MySQL**.
@@ -80,3 +81,6 @@ Full-stack web application for **Software Society, SUST** built with **HTML/CSS/
 - `GET/POST/PUT/DELETE /api/achievements`
 - `GET/POST/PUT/DELETE /api/committee`
 - `POST /api/contact`, `GET /api/contact`, `PATCH /api/contact/:id/read`, `DELETE /api/contact/:id`
+=======
+# Project-350-
+>>>>>>> 825a1757e4b8c41b037548c70ead3846fa21e8ed
