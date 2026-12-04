@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="images/societylogo.jpg">
+  <title>Admin dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <header>
+    <span class="logo">Admin panel</span>
+    <span id="admin-user-badge" class="admin-meta"></span>
+    <a href="index.html">Public site</a>
+    <a href="#" id="logout-btn">Logout</a>
+  </header>
+  <div class="container wide">
+    <div class="admin-layout">
+      <div class="sidebar">
+        <div><a href="admin-dashboard.html?type=Notice" class="tab-link" data-type="Notice">Notices</a></div>
+        <div><a href="admin-dashboard.html?type=Event" class="tab-link" data-type="Event">Events</a></div>
+        <div><a href="admin-dashboard.html?type=Job" class="tab-link" data-type="Job">Jobs</a></div>
+        <div><a href="admin-resource-upload.html">Resources</a></div>
+        <div><a href="admin-gallery.html">Gallery</a></div>
+        <div><a href="admin-achievements.html">Achievements</a></div>
+        <div><a href="admin-committee.html">Executive Committee</a></div>
+        <div><a href="admin-messages.html">Messages</a></div>
+      </div>
+      <div class="admin-main">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <strong id="dashboard-title">Manage notices</strong>
+          <a id="add-new-link" href="admin-form.html"><button type="button" style="margin-top:0;">Add new</button></a>
+        </div>
+        <table>
+          <tr>
+            <th>Title</th>
+            <th>Date</th>
+            <th>Status</th>
+            <th>Info</th>
+            <th>Actions</th>
+          </tr>
+          <tbody id="content-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <script src="script.js"></script>
+  <footer class="info-footer">
+    <div class="info-footer-grid">
+      <div class="info-footer-col">
+        <h3>About Software Society</h3>
+        <div class="underline"></div>
+        <p>Software Society, SUST is one of the most active student bodies at Shahjalal University of Science and Technology. Our work is built on three core values: learning, collaboration, and growth. By upholding these principles, we help members turn classroom knowledge into practical, industry-ready skills.</p>
+      </div>
+      <div class="info-footer-col">
+        <h3>Vision</h3>
+        <div class="underline"></div>
+        <p>Software Society, SUST aims to be the launchpad for future software engineers and innovators. Through our events, resources, and community, we intend to open new opportunities and advance the culture of software development among students.</p>
+      </div>
+      <div class="info-footer-col">
+        <h3>Contact Information</h3>
+        <div class="underline"></div>
+        <p>
+          Software Society, IICT, SUST<br>
+          Sylhet, Bangladesh<br>
+          Phone: 8801723459245<br>
+          Website: <a href="index.html">http://www.swesociety.com</a><br>
+          Email: <a href="mailto:softwaresociety@sust.edu">softwaresociety@sust.edu</a>
+        </p>
+      </div>
+    </div>
+  </footer>
+</body>
+
+</html>

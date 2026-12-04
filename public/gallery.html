@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="images/societylogo.jpg">
+  <title>Gallery</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .gal-nav { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 24px; }
+    .gal-nav a { font-size:13px; font-weight:600; color:var(--brand); background:var(--brand-tint); border:1px solid var(--border); padding:7px 14px; border-radius:20px; text-decoration:none; transition:background .15s, transform .15s; }
+    .gal-nav a:hover { background:var(--surface-hover); transform:translateY(-1px); }
+    .gal-nav a span { color:var(--gold); margin-left:6px; font-weight:700; }
+    .gal-cat { background:var(--surface); border:1px solid var(--border); border-radius:18px; margin:0 0 30px; box-shadow:var(--shadow-sm); overflow:hidden; scroll-margin-top:76px; }
+    .gal-head { position:relative; padding:30px 32px 26px; color:#fff; background:var(--header-grad); }
+    .gal-head::after { content:""; position:absolute; right:-40px; top:-40px; width:180px; height:180px; border-radius:50%; background:rgba(255,255,255,.07); }
+    .gal-year { display:inline-block; background:var(--gold); color:#fff; font-size:12px; font-weight:700; letter-spacing:.6px; padding:5px 14px; border-radius:20px; margin-bottom:12px; }
+    .gal-head h3 { font-size:25px; font-weight:700; margin:0 0 6px; color:#fff; position:relative; }
+    .gal-tag { font-size:14.5px; font-style:italic; color:#dbeafe; margin:0; position:relative; }
+    .gal-body { padding:24px 32px 30px; }
+    .gal-desc { font-size:15px; color:var(--text-muted); line-height:1.85; margin:0 0 16px; }
+    .gal-chips { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 22px; }
+    .gal-chips span { font-size:12.5px; font-weight:600; color:var(--brand); background:var(--brand-tint); border:1px solid var(--border); padding:5px 12px; border-radius:20px; }
+    .gal-cat-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; }
+    .gal-cat-grid img { width:100%; height:180px; object-fit:cover; border-radius:12px; border:1px solid var(--border); cursor:zoom-in; display:block; transition:transform .2s ease, box-shadow .2s ease; }
+    .gal-cat-grid img:hover { transform:translateY(-4px) scale(1.01); box-shadow:var(--shadow-md); }
+    .gal-cat-grid img.feat { grid-column:span 2; grid-row:span 2; height:100%; min-height:374px; }
+    @media (max-width:620px){ .gal-cat-grid img.feat{ grid-column:span 1; grid-row:span 1; height:200px; min-height:0; } .gal-head,.gal-body{padding-left:20px;padding-right:20px;} }
+    .gal-soon { color:var(--text-soft); font-size:13.5px; background:var(--surface-alt); border:1px dashed var(--border-strong); border-radius:10px; padding:22px; text-align:center; }
+    .gal-lb { display:none; position:fixed; inset:0; background:rgba(10,14,20,.9); z-index:1000; align-items:center; justify-content:center; cursor:zoom-out; padding:30px; }
+    .gal-lb.active { display:flex; }
+    .gal-lb img { max-width:92vw; max-height:90vh; border-radius:12px; }
+  </style>
+</head>
+
+<body>
+  <div class="topbar-wrap">
+    <div class="topbar-logo-box">
+      <img src="images/societylogo.jpg" alt="Software Society Logo">
+    </div>
+    <div class="topbar">
+      <h1>Software Society, SUST</h1>
+    </div>
+  </div>
+  <nav class="navbar">
+    <a href="index.html">Home</a>
+    <a href="notices.html">Notices</a>
+    <a href="events.html">Events</a>
+    <a href="resources.html">Resources</a>
+    <a href="gallery.html">Gallery</a>
+    <a href="jobs.html">Jobs</a>
+    <a href="achievements.html">Achievements</a>
+    <a href="committee.html">About</a>
+    <a href="contact.html">Contact</a>
+  </nav>
+  <div class="container">
+    <p class="section-title">Gallery</p>
+    <p class="form-hint">Photos from society events and activities.</p>
+    <div class="gal-nav" id="gal-nav"></div>
+    <div id="gal-cats"></div>
+    <div id="gallery-extra-wrap" style="display:none; margin-top:24px;">
+      <p class="section-title">More Uploaded Photos</p>
+      <div class="gallery-grid" id="gallery-list"></div>
+    </div>
+  </div>
+  <script src="script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const lb = document.createElement("div");
+      lb.className = "gal-lb";
+      lb.innerHTML = "<img alt='Gallery photo'>";
+      document.body.appendChild(lb);
+
+      function openLb(e) {
+        if (e.target.tagName !== "IMG") return;
+        lb.firstChild.src = e.target.src;
+        lb.classList.add("active");
+      }
+
+      document.getElementById("gal-cats").addEventListener("click", openLb);
+      document.getElementById("gallery-list").addEventListener("click", openLb);
+      lb.addEventListener("click", () => lb.classList.remove("active"));
+      document.addEventListener("keydown", e => { if (e.key === "Escape") lb.classList.remove("active"); });
+    });
+  </script>
+  <footer class="info-footer">
+    <div class="info-footer-grid">
+      <div class="info-footer-col">
+        <h3>About Software Society</h3>
+        <div class="underline"></div>
+        <p>Software Society, SUST is one of the most active student bodies at Shahjalal University of Science and Technology. Our work is built on three core values: learning, collaboration, and growth. By upholding these principles, we help members turn classroom knowledge into practical, industry-ready skills.</p>
+      </div>
+      <div class="info-footer-col">
+        <h3>Vision</h3>
+        <div class="underline"></div>
+        <p>Software Society, SUST aims to be the launchpad for future software engineers and innovators. Through our events, resources, and community, we intend to open new opportunities and advance the culture of software development among students.</p>
+      </div>
+      <div class="info-footer-col">
+        <h3>Contact Information</h3>
+        <div class="underline"></div>
+        <p>
+          Software Society, IICT, SUST<br>
+          Sylhet, Bangladesh<br>
+          Phone: 8801723459245<br>
+          Website: <a href="index.html">http://www.swesociety.com</a><br>
+          Email: <a href="mailto:softwaresociety@sust.edu">softwaresociety@sust.edu</a><br>
+          Admin: <a href="admin-login.html">Committee Admin Portal</a>
+        </p>
+      </div>
+    </div>
+  </footer>
+</body>
+
+</html>

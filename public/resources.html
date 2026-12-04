@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="images/societylogo.jpg">
+  <title>Resources</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .resources-header {
+      text-align: center;
+      margin: 6px 0 26px;
+    }
+
+    .resources-header .section-title {
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0 0 8px;
+    }
+
+    .container {
+      max-width: 1100px;
+    }
+
+    .resources-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 30px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .resources-filters {
+      display: flex;
+      gap: 14px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .resources-filters input {
+      flex: 1.4;
+      min-width: 200px;
+      padding: 11px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      font-size: 14px;
+      background-color: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .resources-filters select {
+      flex: 1;
+      min-width: 180px;
+      padding: 11px 40px 11px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      font-size: 14px;
+      background-color: var(--surface-alt);
+      color: var(--text);
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b95a1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      background-size: 16px;
+    }
+
+    .resources-filters select:focus,
+    .resources-filters input:focus {
+      outline: none;
+      border-color: var(--brand);
+      background-color: var(--surface);
+    }
+
+    #resource-list .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 12px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    #resource-list .list-item:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--brand);
+    }
+
+    #resource-list .list-item span {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    #resource-list .list-item span::before {
+      content: "";
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      background-color: #e7f0fb;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230d4b8f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpolyline points='14 2 14 8 20 8'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: 17px;
+      border-radius: 9px;
+    }
+
+    #resource-list .list-item.cat-books span::before {
+      background-color: #fdecea;
+      background-size: 24px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='4' fill='%23e53935'/%3E%3Ctext x='12' y='16' font-family='Arial, sans-serif' font-size='7.5' font-weight='700' fill='white' text-anchor='middle'%3EPDF%3C/text%3E%3C/svg%3E");
+    }
+
+    #resource-list .list-item.cat-slides span::before {
+      background-color: #fef3e6;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8930c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='12' rx='2'/%3E%3Cpath d='M8 20h8M12 16v4'/%3E%3C/svg%3E");
+    }
+
+    #resource-list .list-item.cat-pyq span::before {
+      background-color: #e9f9ef;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316a34a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5'/%3E%3Cline x1='12' y1='16.5' x2='12' y2='16.51'/%3E%3C/svg%3E");
+    }
+
+    #resource-list .list-item small {
+      color: var(--text-soft);
+      font-weight: 400;
+      font-size: 12.5px;
+    }
+
+    #resource-list .list-item a {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      padding: 9px 18px;
+      background: linear-gradient(135deg, var(--brand), var(--brand-light));
+      color: #fff !important;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+      border-radius: 9px;
+      box-shadow: 0 3px 10px rgba(13, 75, 143, 0.2);
+      transition: transform 0.14s ease, filter 0.15s ease;
+    }
+
+    #resource-list .list-item a:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+    }
+
+    #resource-list .empty {
+      text-align: center;
+      color: var(--text-soft);
+      padding: 20px 0;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="topbar-wrap">
+    <div class="topbar-logo-box">
+      <img src="images/societylogo.jpg" alt="Software Society Logo">
+    </div>
+    <div class="topbar">
+      <h1>Software Society, SUST</h1>
+    </div>
+  </div>
+  <nav class="navbar">
+    <a href="index.html">Home</a>
+    <a href="notices.html">Notices</a>
+    <a href="events.html">Events</a>
+    <a href="resources.html">Resources</a>
+    <a href="gallery.html">Gallery</a>
+    <a href="jobs.html">Jobs</a>
+    <a href="achievements.html">Achievements</a>
+    <a href="committee.html">About</a>
+    <a href="contact.html">Contact</a>
+  </nav>
+  <div class="container">
+    <div class="resources-header">
+      <p class="section-title">Study Resources</p>
+    </div>
+    <div class="resources-panel">
+      <div class="resources-filters">
+        <input type="search" id="filter-search" placeholder="Search by title or batch...">
+        <select id="filter-category"></select>
+        <select id="filter-batch"></select>
+      </div>
+      <div id="resource-list"></div>
+    </div>
+  </div>
+  <script src="script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const list = document.getElementById("resource-list");
+      if (!list) return;
+
+      function categoryClass(text) {
+        if (/book/i.test(text)) return "cat-books";
+        if (/slide/i.test(text)) return "cat-slides";
+        if (/previous|pyq/i.test(text)) return "cat-pyq";
+        return "cat-lecture";
+      }
+
+      function tagRows() {
+        list.querySelectorAll(".list-item").forEach(item => {
+          const small = item.querySelector("small");
+          item.classList.add(categoryClass(small ? small.textContent : ""));
+        });
+      }
+
+      tagRows();
+      new MutationObserver(tagRows).observe(list, { childList: true });
+    });
+  </script>
+  <footer class="info-footer">
+    <div class="info-footer-grid">
+      <div class="info-footer-col">
+        <h3>About Software Society</h3>
+        <div class="underline"></div>
+        <p>Software Society, SUST is one of the most active student bodies at Shahjalal University of Science and Technology. Our work is built on three core values: learning, collaboration, and growth. By upholding these principles, we help members turn classroom knowledge into practical, industry-ready skills.</p>
+      </div>
+      <div class="info-footer-col">
+        <h3>Vision</h3>
+        <div class="underline"></div>
+        <p>Software Society, SUST aims to be the launchpad for future software engineers and innovators. Through our events, resources, and community, we intend to open new opportunities and advance the culture of software development among students.</p>
+      </div>
+      <div class="info-footer-col">
+        <h3>Contact Information</h3>
+        <div class="underline"></div>
+        <p>
+          Software Society, IICT, SUST<br>
+          Sylhet, Bangladesh<br>
+          Phone: 8801723459245<br>
+          Website: <a href="index.html">http://www.swesociety.com</a><br>
+          Email: <a href="mailto:softwaresociety@sust.edu">softwaresociety@sust.edu</a><br>
+          Admin: <a href="admin-login.html">Committee Admin Portal</a>
+        </p>
+      </div>
+    </div>
+  </footer>
+</body>
+
+</html>

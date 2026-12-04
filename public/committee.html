@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="images/societylogo.jpg">
+  <title>Committee</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .committee-header {
+      text-align: center;
+      margin: 6px 0 26px;
+    }
+
+    .committee-header .section-title {
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .committee-panel {
+      max-width: 1240px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 34px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    #committee-list h3:not(.card h3) {
+      font-size: 15px !important;
+      font-weight: 700 !important;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--brand) !important;
+      margin: 0 0 18px !important;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    #committee-list > h3:not(:first-child) {
+      margin-top: 36px !important;
+    }
+
+    #committee-list .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+    }
+
+    #committee-list .card.profile-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 26px 18px 22px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    #committee-list .card.profile-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+      background: var(--surface-hover);
+    }
+
+    #committee-list .card.profile-card img,
+    #committee-list .card.profile-card .avatar {
+      width: 200px !important;
+      height: 200px !important;
+      border: 3px solid var(--surface);
+      box-shadow: 0 0 0 2px var(--brand);
+      margin-bottom: 14px !important;
+      cursor: zoom-in;
+    }
+
+    #committee-list .card.profile-card h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0 0 6px;
+    }
+
+    #committee-list .card.profile-card p {
+      font-size: 13px;
+      color: var(--brand);
+      font-weight: 600;
+      margin: 0;
+    }
+
+    #committee-list .card.profile-card p a {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 12.5px;
+      font-weight: 400;
+      color: var(--text-soft);
+      text-decoration: none;
+    }
+
+    #committee-list .card.profile-card p a:hover {
+      color: var(--brand);
+      text-decoration: underline;
+    }
+
+    #committee-list .empty {
+      text-align: center;
+      color: var(--text-soft);
+      padding: 30px 0;
+    }
+
+    #committee-list .card.profile-card p.member-note {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .ec1-section { margin-top: 36px; }
+    .ec1-section h3 {
+      font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--brand); margin: 0 0 8px; padding-bottom: 10px; border-bottom: 2px solid var(--border);
+    }
+    .ec1-section .ec1-intro { font-size: 14px; color: var(--text-muted); line-height: 1.7; margin: 0 0 18px; }
+    .ec1-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px;
+    }
+    .ec1-grid figure {
+      margin: 0; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .ec1-grid figure:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+    .ec1-grid img { display: block; width: 100%; height: 170px; object-fit: cover; cursor: zoom-in; }
+    .ec1-grid figcaption { font-size: 12.5px; color: var(--text-soft); padding: 8px 12px 10px; }
+
+    .photo-lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 14, 20, 0.88);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-out;
+      padding: 30px;
+    }
+
+    .photo-lightbox.active {
+      display: flex;
+    }
+
+    .photo-lightbox img {
+      max-width: 90vw;
+      max-height: 90vh;
+      border-radius: 14px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="topbar-wrap">
+    <div class="topbar-logo-box">
+      <img src="images/societylogo.jpg" alt="Software Society Logo">
+    </div>
+    <div class="topbar">
+      <h1>Software Society, SUST</h1>
+    </div>
+  </div>
+  <nav class="navbar">
+    <a href="index.html">Home</a>
+    <a href="notices.html">Notices</a>
+    <a href="events.html">Events</a>
+    <a href="resources.html">Resources</a>
+    <a href="gallery.html">Gallery</a>
+    <a href="jobs.html">Jobs</a>
+    <a href="achievements.html">Achievements</a>
+    <a href="committee.html">About</a>
+    <a href="contact.html">Contact</a>
+  </nav>
+  <div class="container">
+    <div class="committee-header">
+      <p class="section-title">Executive Committee</p>
+    </div>
+    <div class="committee-panel">
+      <div id="committee-list"></div>
+      <div class="ec1-section">
+        <h3>1st Executive Committee</h3>
+        <p class="ec1-intro">The first executive committee of Software Society, SUST was formed at the society's inauguration ceremony, laying the foundation for everything the society does today.</p>
+        <div class="ec1-grid">
+          <figure><img src="images/committee/1st/1st-1.jpg" alt="Inauguration group photo with the 1st Executive Committee" loading="lazy"><figcaption>Inauguration group photo with the 1st Executive Committee</figcaption></figure>
+          <figure><img src="images/committee/1st/1st-2.jpg" alt="Inauguration ceremony stage" loading="lazy"><figcaption>Inauguration ceremony stage</figcaption></figure>
+          <figure><img src="images/committee/1st/1st-3.jpg" alt="Receiving flowers from the guest" loading="lazy"><figcaption>Receiving flowers from the guest</figcaption></figure>
+          <figure><img src="images/committee/1st/1st-4.jpg" alt="Guests and committee members with flowers" loading="lazy"><figcaption>Guests and committee members with flowers</figcaption></figure>
+          <figure><img src="images/committee/1st/1st-5.jpg" alt="Speech at the ceremony" loading="lazy"><figcaption>Speech at the ceremony</figcaption></figure>
+          <figure><img src="images/committee/1st/1st-6.jpg" alt="Speech at the ceremony" loading="lazy"><figcaption>Speech at the ceremony</figcaption></figure>
+          <figure><img src="images/committee/1st/1st-7.jpg" alt="Speech at the ceremony" loading="lazy"><figcaption>Speech at the ceremony</figcaption></figure>
+          <figure><img src="images/committee/1st/1st-8.jpg" alt="Speech at the ceremony" loading="lazy"><figcaption>Speech at the ceremony</figcaption></figure>
+          <figure><img src="images/committee/1st/1st-9.jpg" alt="Cake cutting" loading="lazy"><figcaption>Cake cutting</figcaption></figure>
+          <figure><img src="images/committee/1st/1st-10.jpg" alt="1st Executive Committee group photo" loading="lazy"><figcaption>1st Executive Committee group photo</figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const lightbox = document.createElement("div");
+      lightbox.className = "photo-lightbox";
+      lightbox.innerHTML = '<img alt="Committee member photo">';
+      document.body.appendChild(lightbox);
+      const lightboxImg = lightbox.querySelector("img");
+
+      document.getElementById("committee-list").addEventListener("click", e => {
+        const img = e.target.closest(".profile-card img");
+        if (!img) return;
+        lightboxImg.src = img.src;
+        lightbox.classList.add("active");
+      });
+
+      document.querySelector(".ec1-section").addEventListener("click", e => {
+        const img = e.target.closest("img");
+        if (!img) return;
+        lightboxImg.src = img.src;
+        lightbox.classList.add("active");
+      });
+
+      lightbox.addEventListener("click", () => lightbox.classList.remove("active"));
+      document.addEventListener("keydown", e => { if (e.key === "Escape") lightbox.classList.remove("active"); });
+    });
+  </script>
+  <footer class="info-footer">
+    <div class="info-footer-grid">
+      <div class="info-footer-col">
+        <h3>About Software Society</h3>
+        <div class="underline"></div>
+        <p>Software Society, SUST is one of the most active student bodies at Shahjalal University of Science and Technology. Our work is built on three core values: learning, collaboration, and growth. By upholding these principles, we help members turn classroom knowledge into practical, industry-ready skills.</p>
+      </div>
+      <div class="info-footer-col">
+        <h3>Vision</h3>
+        <div class="underline"></div>
+        <p>Software Society, SUST aims to be the launchpad for future software engineers and innovators. Through our events, resources, and community, we intend to open new opportunities and advance the culture of software development among students.</p>
+      </div>
+      <div class="info-footer-col">
+        <h3>Contact Information</h3>
+        <div class="underline"></div>
+        <p>
+          Software Society, IICT, SUST<br>
+          Sylhet, Bangladesh<br>
+          Phone: 8801723459245<br>
+          Website: <a href="index.html">http://www.swesociety.com</a><br>
+          Email: <a href="mailto:softwaresociety@sust.edu">softwaresociety@sust.edu</a><br>
+          Admin: <a href="admin-login.html">Committee Admin Portal</a>
+        </p>
+      </div>
+    </div>
+  </footer>
+</body>
+
+</html>

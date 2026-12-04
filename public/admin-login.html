@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="images/societylogo.jpg">
+  <title>Admin login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <div class="topbar-wrap">
+    <div class="topbar-logo-box">
+      <img src="images/societylogo.jpg" alt="Software Society Logo">
+    </div>
+    <div class="topbar">
+      <h1>Software Society, SUST — Admin Portal</h1>
+    </div>
+  </div>
+  <div class="login-box">
+    <form id="login-form">
+      <img src="images/societylogo.jpg" alt="Society Logo"
+        style="display:block; margin:0 auto 10px; width:100px; height:auto; border-radius:50%;">
+      <h3 style="text-align:center; margin-top:0;">Admin login</h3>
+      <p class="form-hint">Restricts dashboard access to committee members with valid
+        credentials.</p>
+      <label>Username</label>
+      <input type="text" id="username" autocomplete="username" required>
+      <label>Password</label>
+      <input type="password" id="password" autocomplete="current-password" required>
+      <p id="login-error" class="error"></p>
+      <button type="submit" style="width:100%;">Login</button>
+      <p style="text-align:center;margin:14px 0 0;font-size:12.5px;"><a href="index.html">← Back to public website</a></p>
+    </form>
+  </div>
+  <script src="script.js"></script>
+  <footer class="info-footer">
+    <div class="info-footer-grid">
+      <div class="info-footer-col">
+        <h3>About Software Society</h3>
+        <div class="underline"></div>
+        <p>Software Society, SUST is one of the most active student bodies at Shahjalal University of Science and
+          Technology. Our work is built on three core values: learning, collaboration, and growth. By upholding these
+          principles, we help members turn classroom knowledge into practical, industry-ready skills.</p>
+      </div>
+      <div class="info-footer-col">
+        <h3>Vision</h3>
+        <div class="underline"></div>
+        <p>Software Society, SUST aims to be the launchpad for future software engineers and innovators. Through our
+          events, resources, and community, we intend to open new opportunities and advance the culture of software
+          development among students.</p>
+      </div>
+      <div class="info-footer-col">
+        <h3>Contact Information</h3>
+        <div class="underline"></div>
+        <p>
+          Software Society, IICT, SUST<br>
+          Sylhet, Bangladesh<br>
+          Phone: 8801723459245<br>
+          Website: <a href="index.html">http://www.swesociety.com</a><br>
+          Email: <a href="mailto:softwaresociety@sust.edu">softwaresociety@sust.edu</a>
+        </p>
+      </div>
+    </div>
+  </footer>
+</body>
+
+</html>
