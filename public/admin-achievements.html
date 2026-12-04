@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/jpeg" href="images/societylogo.jpg">
-  <title>Achievements Manager</title>
+  <title>Admin Achievements — Software Society, SUST</title>
   <link rel="stylesheet" href="style.css">
 </head>
 
@@ -51,6 +51,7 @@
           <label>Achievement photo</label>
           <input type="file" id="ach-photo" accept="image/*">
           <img id="ach-photo-preview" style="display:none; width:80px; height:80px; object-fit:cover; border-radius:6px; margin-top:8px;">
+          <label id="ach-remove-photo-wrap" class="inline-check" style="display:none;"><input type="checkbox" id="ach-remove-photo"> Remove current photo</label>
           <p id="achievement-error" class="error"></p>
           <div class="btn-row">
             <button type="button" id="achievement-save-btn">Save</button>
@@ -60,17 +61,18 @@
 
         <p class="section-title" style="margin-top:24px;">Current achievements</p>
         <table>
-          <tr>
-            <th>Name</th>
-            <th>Achievement</th>
-            <th>Actions</th>
-          </tr>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Achievement</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
           <tbody id="achievement-table-body"></tbody>
         </table>
       </div>
     </div>
   </div>
-  <script src="script.js"></script>
   <footer class="info-footer">
     <div class="info-footer-grid">
       <div class="info-footer-col">
@@ -96,6 +98,7 @@
       </div>
     </div>
   </footer>
+  <script src="script.js"></script>
 </body>
 
 </html>

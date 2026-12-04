@@ -7,9 +7,37 @@ const {
   saveMediaAsset,
   deleteUploadedMediaAsset
 } = require("../db/media");
-const { parsePositiveId } = require("../utils/validate");
+const { parsePositiveId, isValidAchievementDate } = require("../utils/validate");
 
 const router = express.Router();
+
+function validateAchievementPayload(body) {
+  const name = String(body.name || "").trim();
+  const title = String(body.title || "").trim();
+  if (!name || !title) return { error: "Name and achievement title are required." };
+  if (name.length > 255 || title.length > 255) {
+    return { error: "Name and title must be 255 characters or fewer." };
+  }
+
+  const desc = String(body.desc || "").trim();
+  const date = String(body.date || "").trim();
+  if (!isValidAchievementDate(date)) {
+    return { error: "Date must be YYYY or a valid YYYY-MM-DD date." };
+  }
+
+  const venue = String(body.venue || "").trim();
+  const rank = String(body.rank || "").trim();
+  const teams = String(body.teams || "").trim();
+  if (venue.length > 180 || rank.length > 120 || teams.length > 30) {
+    return { error: "Venue, rank, or teams exceeds maximum allowed length." };
+  }
+  if (teams && (!/^\d+$/.test(teams) || Number(teams) < 1)) {
+    return { error: "Teams count must be a positive integer." };
+  }
+
+  const tags = parseTags(body.tags);
+  return { data: { name, title, desc, date, venue, rank, teams, tags } };
+}
 
 function parseTags(raw) {
   if (Array.isArray(raw)) return raw.map((t) => String(t).trim()).filter(Boolean);
@@ -42,7 +70,7 @@ function mapRow(a) {
 router.get("/", async (_req, res, next) => {
   try {
     const [rows] = await pool.query(
-      "SELECT * FROM achievements ORDER BY achieved_date DESC, id DESC"
+      "SELECT * FROM achievements ORDER BY (achieved_date = '') ASC, achieved_date DESC, id DESC"
     );
     res.json(rows.map(mapRow));
   } catch (err) {
@@ -52,18 +80,10 @@ router.get("/", async (_req, res, next) => {
 
 router.post("/", requireAuth, uploadAchievement.single("photo"), async (req, res, next) => {
   try {
-    const name = String(req.body.name || "").trim();
-    const title = String(req.body.title || "").trim();
-    if (!name || !title) {
-      return res.status(400).json({ error: "Name and achievement title are required." });
-    }
+    const validated = validateAchievementPayload(req.body);
+    if (validated.error) return res.status(400).json({ error: validated.error });
+    const { name, title, desc, date, venue, rank, teams, tags } = validated.data;
 
-    const desc = String(req.body.desc || "").trim();
-    const date = String(req.body.date || "").trim();
-    const venue = String(req.body.venue || "").trim();
-    const rank = String(req.body.rank || "").trim();
-    const teams = String(req.body.teams || "").trim();
-    const tags = parseTags(req.body.tags);
     const photo = req.file ? createUploadedImagePath("achievements", req.file.mimetype) : "";
     const conn = await pool.getConnection();
     let result;
@@ -102,22 +122,16 @@ router.put("/:id", requireAuth, uploadAchievement.single("photo"), async (req, r
       return res.status(404).json({ error: "Achievement not found." });
     }
 
-    const name = String(req.body.name || "").trim();
-    const title = String(req.body.title || "").trim();
-    if (!name || !title) {
-      return res.status(400).json({ error: "Name and achievement title are required." });
-    }
+    const validated = validateAchievementPayload(req.body);
+    if (validated.error) return res.status(400).json({ error: validated.error });
+    const { name, title, desc, date, venue, rank, teams, tags } = validated.data;
 
-    const desc = String(req.body.desc || "").trim();
-    const date = String(req.body.date || "").trim();
-    const venue = String(req.body.venue || "").trim();
-    const rank = String(req.body.rank || "").trim();
-    const teams = String(req.body.teams || "").trim();
-    const tags = parseTags(req.body.tags);
-
+    const shouldRemovePhoto = !req.file && req.body.removePhoto === "true";
     let photo = existing[0].photo_path;
     if (req.file) {
       photo = createUploadedImagePath("achievements", req.file.mimetype);
+    } else if (shouldRemovePhoto) {
+      photo = "";
     }
 
     const conn = await pool.getConnection();
@@ -133,7 +147,7 @@ router.put("/:id", requireAuth, uploadAchievement.single("photo"), async (req, r
          WHERE id = ?`,
         [name, title, desc, date, venue, rank, teams, JSON.stringify(tags), photo, id]
       );
-      if (req.file) {
+      if (req.file || shouldRemovePhoto) {
         await deleteUploadedMediaAsset(conn, existing[0].photo_path);
       }
       await conn.commit();
@@ -143,7 +157,7 @@ router.put("/:id", requireAuth, uploadAchievement.single("photo"), async (req, r
     } finally {
       conn.release();
     }
-    if (req.file) removeUploadedFile(existing[0].photo_path);
+    if (req.file || shouldRemovePhoto) removeUploadedFile(existing[0].photo_path);
 
     const [rows] = await pool.query("SELECT * FROM achievements WHERE id = ?", [id]);
     res.json(mapRow(rows[0]));

@@ -63,8 +63,11 @@ router.get("/", async (_req, res, next) => {
     );
 
     const [[achStats]] = await pool.query("SELECT COUNT(*) AS count FROM achievements");
-    const [[termStats]] = await pool.query("SELECT COUNT(DISTINCT term) AS terms, COUNT(*) AS members FROM committee_members");
+    const [termRows] = await pool.query("SELECT DISTINCT term FROM committee_members");
+    const [[memberStats]] = await pool.query("SELECT COUNT(*) AS members FROM committee_members");
     const [[galStats]] = await pool.query("SELECT COUNT(*) AS photos FROM gallery_photos");
+    const hasFirstTerm = termRows.some((r) => String(r.term || "").trim().toLowerCase() === "1st executive committee");
+    const committeeTerms = termRows.length + (hasFirstTerm ? 0 : 1);
     const [recentAchRows] = await pool.query(
       `SELECT * FROM achievements
        ORDER BY (achieved_date = '') ASC, achieved_date DESC, id DESC
@@ -86,7 +89,7 @@ router.get("/", async (_req, res, next) => {
       const end = e.time
         ? new Date(start.getTime() + (parseFloat(e.duration) || 2) * 3600000)
         : new Date(`${e.date}T23:59:59`);
-      return now < end.getTime();
+      return Number.isFinite(end.getTime()) && now < end.getTime();
     });
 
     let featuredEvent = upcoming[0] || null;
@@ -115,8 +118,8 @@ router.get("/", async (_req, res, next) => {
         founded: 2017,
         members: "1200+",
         achievementsCount: achStats.count,
-        committeeTerms: termStats.terms + 1,
-        committeeMembersCount: termStats.members,
+        committeeTerms,
+        committeeMembersCount: memberStats.members,
         galleryPhotosCount: galStats.photos
       }
     });

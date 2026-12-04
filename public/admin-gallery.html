@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/jpeg" href="images/societylogo.jpg">
-  <title>Gallery manager</title>
+  <title>Admin Gallery — Software Society, SUST</title>
   <link rel="stylesheet" href="style.css">
 </head>
 
@@ -55,30 +55,40 @@
             </form>
 
             <form id="album-form" onsubmit="return false;">
-              <h3 style="margin-top:0;">Create new album</h3>
-              <label>Album title</label>
-              <input type="text" id="alb-title" placeholder="e.g. Tech Storm 2026">
-              <label>Year label</label>
-              <input type="text" id="alb-year" placeholder="e.g. 2026">
-              <label>Venue</label>
-              <input type="text" id="alb-venue" placeholder="IICT, SUST">
-              <label>Tagline</label>
-              <input type="text" id="alb-tagline">
-              <label>Description</label>
+              <h3 id="alb-form-heading" style="margin-top:0;">Create new album</h3>
+              <label for="alb-title">Album title</label>
+              <input type="text" id="alb-title" maxlength="255" placeholder="e.g. Tech Storm 2026">
+              <label for="alb-year">Year label</label>
+              <input type="text" id="alb-year" maxlength="30" placeholder="e.g. 2026">
+              <label for="alb-venue">Venue</label>
+              <input type="text" id="alb-venue" maxlength="180" placeholder="IICT, SUST">
+              <label for="alb-tagline">Tagline</label>
+              <input type="text" id="alb-tagline" maxlength="255">
+              <label for="alb-desc">Description</label>
               <textarea id="alb-desc" rows="3"></textarea>
               <p id="album-error" class="error"></p>
-              <button type="button" id="album-create-btn" class="btn-submit">Create Album</button>
+              <div class="btn-row">
+                <button type="button" id="album-create-btn" class="btn-submit">Create Album</button>
+                <button type="button" id="album-cancel-btn" class="secondary" style="display:none;">Cancel</button>
+              </div>
             </form>
           </div>
           <div style="flex:2; min-width:280px;">
-            <p class="section-title" style="margin-top:0;">Recent gallery images</p>
+            <p class="section-title" style="margin-top:0;">Event albums</p>
+            <div id="admin-album-list" style="margin-bottom:24px;"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+              <p class="section-title" style="margin:0;">Gallery photos</p>
+              <select id="gal-filter-album" aria-label="Filter photos by album" style="width:auto; min-width:200px; padding:7px 10px;">
+                <option value="">All albums (recent 48)</option>
+                <option value="standalone">Standalone / Unassigned</option>
+              </select>
+            </div>
             <div class="gallery-grid" id="admin-gallery-grid"></div>
           </div>
         </div>
       </div>
     </div>
   </div>
-  <script src="script.js"></script>
   <footer class="info-footer">
     <div class="info-footer-grid">
       <div class="info-footer-col">
@@ -104,6 +114,7 @@
       </div>
     </div>
   </footer>
+  <script src="script.js"></script>
 </body>
 
 </html>

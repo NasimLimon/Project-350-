@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/jpeg" href="images/societylogo.jpg">
-  <title>Committee Manager</title>
+  <title>Admin Committee — Software Society, SUST</title>
   <link rel="stylesheet" href="style.css">
 </head>
 
@@ -41,6 +41,9 @@
             <option>5th Executive Committee</option>
             <option selected>6th Executive Committee</option>
             <option>7th Executive Committee</option>
+            <option>8th Executive Committee</option>
+            <option>9th Executive Committee</option>
+            <option>10th Executive Committee</option>
           </select>
           <label>Member name</label>
           <input type="text" id="mem-name">
@@ -66,6 +69,7 @@
           <label>Member photo</label>
           <input type="file" id="mem-photo" accept="image/*">
           <img id="mem-photo-preview" style="display:none; width:72px; height:72px; object-fit:cover; border-radius:50%; margin-top:8px;">
+          <label id="mem-remove-photo-wrap" class="inline-check" style="display:none;"><input type="checkbox" id="mem-remove-photo"> Remove current photo</label>
           <p id="committee-error" class="error"></p>
           <div class="btn-row">
             <button type="button" id="committee-save-btn">Save</button>
@@ -73,20 +77,26 @@
           </div>
         </form>
 
-        <p class="section-title" style="margin-top:24px;">Current committee members</p>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin:24px 0 12px;">
+          <p class="section-title" style="margin:0;">Current committee members</p>
+          <select id="committee-term-filter" aria-label="Filter by committee term" style="width:auto; min-width:210px; padding:7px 10px;">
+            <option value="">All terms</option>
+          </select>
+        </div>
         <table>
-          <tr>
-            <th>Name</th>
-            <th>Role</th>
-            <th>Term</th>
-            <th>Actions</th>
-          </tr>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Role</th>
+              <th>Term</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
           <tbody id="committee-table-body"></tbody>
         </table>
       </div>
     </div>
   </div>
-  <script src="script.js"></script>
   <footer class="info-footer">
     <div class="info-footer-grid">
       <div class="info-footer-col">
@@ -112,6 +122,7 @@
       </div>
     </div>
   </footer>
+  <script src="script.js"></script>
 </body>
 
 </html>

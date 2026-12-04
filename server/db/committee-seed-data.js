@@ -49,7 +49,7 @@ module.exports = [
     "id": "static-ec6-06",
     "term": "6th Executive Committee",
     "name": "Mohaiminul Islam Nirob",
-    "role": "Organising Secretary",
+    "role": "Organizing Secretary",
     "note": "",
     "email": "",
     "photo": "images/committee/6th-organising-secretary.jpg"

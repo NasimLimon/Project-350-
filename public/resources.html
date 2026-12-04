@@ -1,29 +1,13 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/jpeg" href="images/societylogo.jpg">
-  <title>Resources</title>
+  <title>Resources — Software Society, SUST</title>
   <link rel="stylesheet" href="style.css">
   <style>
-    .resources-header {
-      text-align: center;
-      margin: 6px 0 26px;
-    }
-
-    .resources-header .section-title {
-      font-size: 30px;
-      font-weight: 700;
-      color: var(--text);
-      margin: 0 0 8px;
-    }
-
-    .container {
-      max-width: 1100px;
-    }
-
     .resources-panel {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -188,9 +172,10 @@
     <a href="committee.html">About</a>
     <a href="contact.html">Contact</a>
   </nav>
-  <div class="container">
-    <div class="resources-header">
+  <div class="container wide">
+    <div class="page-head">
       <p class="section-title">Study Resources</p>
+      <p class="sub">Filter lecture notes, books, slides, and past exam papers by batch</p>
     </div>
     <div class="resources-panel">
       <div class="resources-filters">
@@ -201,30 +186,6 @@
       <div id="resource-list"></div>
     </div>
   </div>
-  <script src="script.js"></script>
-  <script>
-    document.addEventListener("DOMContentLoaded", () => {
-      const list = document.getElementById("resource-list");
-      if (!list) return;
-
-      function categoryClass(text) {
-        if (/book/i.test(text)) return "cat-books";
-        if (/slide/i.test(text)) return "cat-slides";
-        if (/previous|pyq/i.test(text)) return "cat-pyq";
-        return "cat-lecture";
-      }
-
-      function tagRows() {
-        list.querySelectorAll(".list-item").forEach(item => {
-          const small = item.querySelector("small");
-          item.classList.add(categoryClass(small ? small.textContent : ""));
-        });
-      }
-
-      tagRows();
-      new MutationObserver(tagRows).observe(list, { childList: true });
-    });
-  </script>
   <footer class="info-footer">
     <div class="info-footer-grid">
       <div class="info-footer-col">
@@ -251,6 +212,30 @@
       </div>
     </div>
   </footer>
+  <script src="script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const list = document.getElementById("resource-list");
+      if (!list) return;
+
+      function categoryClass(text) {
+        if (/book/i.test(text)) return "cat-books";
+        if (/slide/i.test(text)) return "cat-slides";
+        if (/previous|pyq/i.test(text)) return "cat-pyq";
+        return "cat-lecture";
+      }
+
+      function tagRows() {
+        list.querySelectorAll(".list-item").forEach(item => {
+          const small = item.querySelector("small");
+          item.classList.add(categoryClass(small ? small.textContent : ""));
+        });
+      }
+
+      tagRows();
+      new MutationObserver(tagRows).observe(list, { childList: true });
+    });
+  </script>
 </body>
 
 </html>

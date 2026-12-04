@@ -50,8 +50,9 @@ function makeUploader(subdir, { allowAnyFile = false, storeInMemory = false, max
 function removeUploadedFile(publicPath) {
   if (!publicPath || !publicPath.startsWith("uploads/")) return;
   const rel = publicPath.replace(/^uploads\//, "");
-  const full = path.resolve(UPLOADS_ROOT, rel);
-  if (full.startsWith(path.resolve(UPLOADS_ROOT)) && fs.existsSync(full)) {
+  const uploadsRoot = path.resolve(UPLOADS_ROOT);
+  const full = path.resolve(uploadsRoot, rel);
+  if (full.startsWith(uploadsRoot + path.sep) && fs.existsSync(full)) {
     fs.unlink(full, () => {});
   }
 }

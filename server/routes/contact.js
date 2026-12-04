@@ -2,7 +2,7 @@ const express = require("express");
 const { pool } = require("../config/db");
 const { requireAuth } = require("../middleware/auth");
 const { createRateLimiter } = require("../middleware/rateLimit");
-const { parsePositiveId } = require("../utils/validate");
+const { parsePositiveId, isValidEmail } = require("../utils/validate");
 
 const router = express.Router();
 const contactLimiter = createRateLimiter({
@@ -21,7 +21,10 @@ router.post("/", contactLimiter, async (req, res, next) => {
     if (!name || !email || !message) {
       return res.status(400).json({ error: "Name, email, and message are required." });
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (name.length > 150 || subject.length > 255 || message.length > 5000) {
+      return res.status(400).json({ error: "One or more fields exceed maximum allowed length." });
+    }
+    if (!isValidEmail(email)) {
       return res.status(400).json({ error: "Please enter a valid email address." });
     }
 

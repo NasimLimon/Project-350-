@@ -200,7 +200,15 @@ function bindPhotoPreview(inputId, previewId) {
   if (!input || !preview) return;
   input.addEventListener("change", () => {
     const file = input.files && input.files[0];
-    if (!file) { preview.style.display = "none"; return; }
+    if (!file) {
+      if (preview.dataset.existingSrc) {
+        preview.src = preview.dataset.existingSrc;
+        preview.style.display = "block";
+      } else {
+        preview.style.display = "none";
+      }
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => { preview.src = reader.result; preview.style.display = "block"; };
     reader.readAsDataURL(file);
@@ -220,6 +228,7 @@ function highlightNav() {
 const CAL_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>';
 const TROPHY_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
 const TAG_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1"/></svg>';
+const AVATAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.8 3.6-6 8-6s8 2.2 8 6"/></svg>';
 
 const _cache = {
   content: [],
@@ -231,9 +240,19 @@ function rankLabel(r) { return /^\d+$/.test(r) ? "Rank " + r : r; }
 
 function fmtDate(str) {
   if (!str) return "";
-  if (/^\d{4}$/.test(str)) return str;
-  const d = new Date(str + "T00:00:00");
-  return isNaN(d.getTime()) ? str : d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  const s = String(str).trim();
+  if (/^\d{4}$/.test(s)) return s;
+  const isoDay = /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : s;
+  const d = new Date(isoDay + "T00:00:00");
+  return isNaN(d.getTime()) ? s : d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+}
+
+function fmtBytes(bytes) {
+  const n = Number(bytes);
+  if (!n || n <= 0) return "";
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1).replace(/\.0$/, "") + " KB";
+  return (n / (1024 * 1024)).toFixed(1).replace(/\.0$/, "") + " MB";
 }
 
 function eventStart(i) { return new Date(i.date + "T" + (i.time || "00:00")); }
@@ -362,6 +381,7 @@ async function openDetail(kind, id) {
     <span class="pill-red">${esc(kind.toUpperCase())}</span>
     <h2 class="det-title">${esc(i.title)}</h2>
     <div class="det-chips">${chips.map(c => `<span class="det-chip">${esc(c)}</span>`).join("")}</div>
+    ${i.img ? `<img class="notice-det-photo" src="${esc(i.img)}" alt="${esc(i.title)}">` : ""}
     ${i.desc ? `<div class="det-text" style="margin-top:18px">${esc(i.desc)}</div>` : ""}
     <div class="ss-foot" style="padding:18px 0 0">${linkBtn(i, kind === "Job" ? "Apply" : "Visit")}</div>
   </div></div>`);
@@ -386,6 +406,11 @@ async function renderHome() {
         : '<p class="dark-empty">No notices posted yet.</p>';
     }
     if (eventEl) {
+      const eventTitleEl = document.getElementById("home-event-title");
+      if (eventTitleEl && data.featuredEvent) {
+        const st = eventState(data.featuredEvent);
+        eventTitleEl.textContent = st === "past" ? "Recent Event" : st === "live" ? "Happening Now" : "Upcoming Event";
+      }
       eventEl.innerHTML = data.featuredEvent
         ? eventCard(data.featuredEvent)
         : '<p class="dark-empty">No events posted yet.</p>';
@@ -416,6 +441,7 @@ async function renderHome() {
     if (noticeEl) noticeEl.innerHTML = `<p class="dark-empty">${esc(err.message)}</p>`;
     if (eventEl) eventEl.innerHTML = `<p class="dark-empty">${esc(err.message)}</p>`;
     if (achEl) achEl.innerHTML = `<p class="dark-empty">${esc(err.message)}</p>`;
+    if (galEl) galEl.innerHTML = `<p class="empty">${esc(err.message)}</p>`;
   }
 }
 
@@ -429,6 +455,7 @@ function eventCard(i) {
     ? `<div class="countdown" data-target="${s.getTime()}">${["Days", "Hours", "Minutes", "Seconds"].map(l => `<div><b>0</b><span>${l}</span></div>`).join("")}</div>`
     : `<div class="ss-status ${st}">${st === "live" ? "● Happening now" : "Event completed"}</div>`;
   return `<div class="ss-card">
+    ${i.img ? `<div class="notice-photo"><img src="${esc(i.img)}" alt="${esc(i.title)}" loading="lazy"></div>` : ""}
     <div class="ss-head"><div class="ss-head-row"><span class="dot dot-${dot}"></span><span class="pill-red">EVENT</span>${i.venue ? `<span class="chip">${esc(i.venue)}</span>` : ""}</div>
       <h3 class="ss-title">${esc(i.title)}</h3></div>
     <div class="ss-body">
@@ -484,7 +511,15 @@ async function renderEvents() {
   if (!el) return;
   el.innerHTML = '<p class="dark-empty">Loading events...</p>';
   try {
-    const items = await api("/api/content?type=Event");
+    let items = await api("/api/content?type=Event");
+    if (Array.isArray(window.SS_EVENTS)) {
+      const staticEvents = window.SS_EVENTS.filter(i => i.status === "Published");
+      const titles = new Set(staticEvents.map(i => i.title));
+      items = [
+        ...staticEvents,
+        ...items.filter(i => !titles.has(i.title))
+      ];
+    }
     _cache.events = items;
     _cache.content = items;
     drawEventsFromCache();
@@ -497,6 +532,7 @@ async function renderEvents() {
 function noticeCard(i) {
   const isNew = Date.now() - new Date(i.date + "T00:00:00").getTime() < 7 * 86400000;
   return `<div class="ss-card">
+    ${i.img ? `<div class="notice-photo"><img src="${esc(i.img)}" alt="${esc(i.title)}" loading="lazy"></div>` : ""}
     <div class="ss-head"><div class="ss-head-row"><span class="dot dot-up"></span><span class="pill-red">NOTICE</span>${isNew ? '<span class="chip">NEW</span>' : ""}</div>
       <h3 class="ss-title">${esc(i.title)}</h3></div>
     <div class="ss-body"><div class="ss-date">${CAL_SVG}<span>Last updated: ${fmtDate(i.date)}</span></div>
@@ -520,7 +556,16 @@ async function renderCardList(containerId, type, cardFn) {
   if (!el) return;
   el.innerHTML = `<p class="dark-empty">Loading ${type.toLowerCase()}s...</p>`;
   try {
-    const items = await api(`/api/content?type=${encodeURIComponent(type)}`);
+    let items = await api(`/api/content?type=${encodeURIComponent(type)}`);
+    if (type === "Notice" && Array.isArray(window.SS_CONTENT)) {
+      const staticNotices = window.SS_CONTENT.filter(i => i.type === "Notice" && i.status === "Published");
+      const apiIds = new Set(items.map(i => String(i.id)));
+      const staticTitles = new Set(staticNotices.map(i => i.title));
+      items = [
+        ...staticNotices,
+        ...items.filter(i => !apiIds.has(String(i.id)) && !staticTitles.has(i.title))
+      ];
+    }
     _cache.content = items;
     el.innerHTML = items.length
       ? `<div class="ss-grid">${items.map(cardFn).join("")}</div>`
@@ -553,14 +598,21 @@ async function renderResources() {
       const filtered = data.filter(r =>
         (!cat || r.category === cat) &&
         (!batch || r.batch === batch) &&
-        (!query || r.title.toLowerCase().includes(query) || r.batch.toLowerCase().includes(query))
+        (!query ||
+          r.title.toLowerCase().includes(query) ||
+          r.batch.toLowerCase().includes(query) ||
+          r.category.toLowerCase().includes(query) ||
+          (r.fileName || "").toLowerCase().includes(query))
       );
       listEl.innerHTML = filtered.length
-        ? filtered.map(r => `
+        ? filtered.map(r => {
+          const sizeStr = fmtBytes(r.fileSize);
+          return `
           <div class="list-item">
-            <span>${esc(r.title)} <small>(${esc(r.category)}, batch ${esc(r.batch)})</small></span>
+            <span>${esc(r.title)} <small>(${esc(r.category)}, batch ${esc(r.batch)}${sizeStr ? " • " + sizeStr : ""})</small></span>
             ${r.file ? `<a href="${esc(r.file)}" download="${esc(r.fileName || r.title)}">${ICONS.download}<span>Download</span></a>` : '<a href="#" onclick="return false;" style="opacity:.5">No file</a>'}
-          </div>`).join("")
+          </div>`;
+        }).join("")
         : '<p class="empty">No resources match this filter.</p>';
     }
 
@@ -614,6 +666,11 @@ async function renderGalleryPage() {
         : "";
       const extraWrap = document.getElementById("gallery-extra-wrap");
       if (extraWrap) extraWrap.style.display = standalone.length ? "block" : "none";
+    }
+
+    if (location.hash && location.hash.length > 1) {
+      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (target) target.scrollIntoView({ behavior: "smooth" });
     }
   } catch (err) {
     catsEl.innerHTML = `<p class="empty">${esc(err.message)}</p>`;
@@ -675,11 +732,11 @@ async function renderCommittee() {
     const termOf = m => m.term || "1st Executive Committee";
     const terms = [...new Set(items.map(termOf))].sort((a, b) => (parseInt(b, 10) || 0) - (parseInt(a, 10) || 0));
     el.innerHTML = terms.map(term => `
-      <h3 style="margin:24px 0 12px; color:#0d3f7a;">${esc(term)}</h3>
+      <h3>${esc(term)}</h3>
       <div class="card-grid">
         ${items.filter(m => termOf(m) === term).map((m, i) => ({ m, i })).sort((a, b) => roleRank(a.m.role) - roleRank(b.m.role) || a.i - b.i).map(x => x.m).map(m => `
           <div class="card profile-card">
-            ${m.photo ? `<img src="${esc(m.photo)}" alt="${esc(m.name)}" style="width:60px;height:60px;border-radius:50%;object-fit:cover;margin:0 auto 8px;">` : `<div class="avatar"></div>`}
+            ${m.photo ? `<img src="${esc(m.photo)}" alt="${esc(m.name)}">` : `<div class="avatar" aria-label="No photo available">${AVATAR_SVG}</div>`}
             <h3>${esc(m.name)}</h3>
             <p>${esc(m.role)}</p>
             ${m.note ? `<p class="member-note">${esc(m.note)}</p>` : ""}
@@ -747,6 +804,9 @@ async function requireLogin() {
 function bindLoginForm() {
   const form = document.getElementById("login-form");
   if (!form) return;
+  api("/api/auth/me")
+    .then(() => { location.href = "admin-dashboard.html"; })
+    .catch(() => { });
   form.addEventListener("submit", async e => {
     e.preventDefault();
     const username = document.getElementById("username").value.trim();
@@ -779,14 +839,45 @@ async function initAdminDashboard() {
   if (!(await requireLogin())) return;
 
   const type = new URLSearchParams(location.search).get("type") || "Notice";
+  const statusFilterEl = document.getElementById("content-status-filter");
+  const statsBar = document.getElementById("admin-stats-bar");
   document.querySelectorAll(".tab-link").forEach(t => t.classList.toggle("active", t.dataset.type === type));
   document.getElementById("dashboard-title").textContent = "Manage " + type.toLowerCase() + "s";
   document.getElementById("add-new-link").href = "admin-form.html?type=" + encodeURIComponent(type);
 
+  async function loadStats() {
+    if (!statsBar) return;
+    try {
+      const [allContent, resources, homeData, messages] = await Promise.all([
+        api("/api/content?status=all"),
+        api("/api/resources"),
+        api("/api/home"),
+        api("/api/contact")
+      ]);
+      const counts = { Notice: 0, Event: 0, Job: 0 };
+      allContent.forEach(c => { if (counts[c.type] != null) counts[c.type] += 1; });
+      const unreadCount = messages.filter(m => !m.is_read).length;
+      const cards = [
+        ["admin-dashboard.html?type=Notice", counts.Notice, "Notices"],
+        ["admin-dashboard.html?type=Event", counts.Event, "Events"],
+        ["admin-dashboard.html?type=Job", counts.Job, "Jobs"],
+        ["admin-resource-upload.html", resources.length, "Resources"],
+        ["admin-gallery.html", homeData.stats?.galleryPhotosCount ?? 0, "Gallery Photos"],
+        ["admin-achievements.html", homeData.stats?.achievementsCount ?? 0, "Achievements"],
+        ["admin-committee.html", homeData.stats?.committeeMembersCount ?? 0, "Committee"],
+        ["admin-messages.html", unreadCount, "Unread Messages"]
+      ];
+      statsBar.innerHTML = cards.map(([href, val, label]) =>
+        `<a class="admin-stat-chip" href="${href}"><strong>${esc(val)}</strong><span>${esc(label)}</span></a>`
+      ).join("");
+    } catch { }
+  }
+
   async function draw() {
     table.innerHTML = '<tr><td colspan="5" class="empty">Loading...</td></tr>';
     try {
-      const items = await api(`/api/content?type=${encodeURIComponent(type)}&status=all`);
+      const status = statusFilterEl ? statusFilterEl.value : "all";
+      const items = await api(`/api/content?type=${encodeURIComponent(type)}&status=${encodeURIComponent(status)}`);
       table.innerHTML = items.length
         ? items.map(i => `
           <tr>
@@ -799,21 +890,25 @@ async function initAdminDashboard() {
                 <a class="act-btn del" href="#" onclick="deleteContent('${esc(i.id)}'); return false;">${ICONS.trash}<span>Delete</span></a>
             </div></td>
           </tr>`).join("")
-        : '<tr><td colspan="5" class="empty">No entries yet.</td></tr>';
+        : '<tr><td colspan="5" class="empty">No entries match this filter.</td></tr>';
     } catch (err) {
       table.innerHTML = `<tr><td colspan="5" class="error">${esc(err.message)}</td></tr>`;
     }
   }
+
+  if (statusFilterEl) statusFilterEl.addEventListener("change", draw);
 
   window.deleteContent = async function (id) {
     if (!confirm("Delete this entry?")) return;
     try {
       await api(`/api/content/${encodeURIComponent(id)}`, { method: "DELETE" });
       draw();
+      loadStats();
     } catch (err) {
       alert(err.message);
     }
   };
+  loadStats();
   draw();
 }
 
@@ -851,6 +946,13 @@ async function initContentForm() {
       $("venue-field").value = item.venue || "";
       $("company-field").value = item.company || "";
       $("link-field").value = item.link || "";
+      const badge = $("form-status-badge");
+      if (badge) {
+        const isDraft = item.status === "Draft";
+        badge.textContent = isDraft ? "Draft" : "Published";
+        badge.className = "status-pill " + (isDraft ? "draft" : "pub");
+        badge.style.display = "inline-block";
+      }
     } catch (err) {
       $("form-error").textContent = err.message;
     }
@@ -888,7 +990,7 @@ async function initContentForm() {
   $("publish-btn").addEventListener("click", () => save(true));
 }
 
-/* ---- admin: resource upload ---- */
+/* ---- admin: resource upload & edit ---- */
 async function initResourceAdmin() {
   const form = document.getElementById("resource-form");
   if (!form) return;
@@ -896,31 +998,80 @@ async function initResourceAdmin() {
 
   const fileInput = form.querySelector('input[type="file"]');
   const tbody = document.getElementById("resource-table-body");
+  const heading = document.getElementById("res-form-heading");
+  const fileLabel = document.getElementById("res-file-label");
+  const submitBtn = document.getElementById("resource-upload-btn");
+  const cancelBtn = document.getElementById("resource-cancel-btn");
+  let editingId = null;
+  let itemsCache = [];
+
+  function resetForm() {
+    editingId = null;
+    document.getElementById("res-title").value = "";
+    document.getElementById("res-category").value = "Lecture notes";
+    document.getElementById("res-batch").value = "";
+    fileInput.value = "";
+    document.getElementById("resource-error").textContent = "";
+    if (heading) heading.textContent = "Upload resource";
+    if (fileLabel) fileLabel.textContent = "Upload file (max 25 MB)";
+    if (submitBtn) submitBtn.innerHTML = ICONS.upload + "<span>Upload</span>";
+    if (cancelBtn) cancelBtn.style.display = "none";
+  }
 
   async function draw() {
     tbody.innerHTML = '<tr><td colspan="4" class="empty">Loading...</td></tr>';
     try {
-      const items = await api("/api/resources");
-      tbody.innerHTML = items.length
-        ? items.map(r => `<tr><td>${esc(r.title)}${r.file ? "" : " <small>(no file)</small>"}</td><td>${esc(r.category)}</td><td>${esc(r.batch)}</td>
-            <td><div class="act-group">${r.file ? `<a class="act-btn dl" href="${esc(r.file)}">${ICONS.download}<span>Download</span></a>` : ""}<a class="act-btn del" href="#" onclick="deleteResource('${esc(r.id)}'); return false;">${ICONS.trash}<span>Delete</span></a></div></td></tr>`).join("")
+      itemsCache = await api("/api/resources");
+      tbody.innerHTML = itemsCache.length
+        ? itemsCache.map(r => {
+          const sizeStr = fmtBytes(r.fileSize);
+          return `<tr>
+            <td>${esc(r.title)}${sizeStr ? ` <small>(${esc(sizeStr)})</small>` : ""}${r.file ? "" : " <small>(no file)</small>"}</td>
+            <td>${esc(r.category)}</td>
+            <td>${esc(r.batch)}</td>
+            <td><div class="act-group">
+              ${r.file ? `<a class="act-btn dl" href="${esc(r.file)}">${ICONS.download}<span>Download</span></a>` : ""}
+              <a class="act-btn edit" href="#" onclick="editResource('${esc(r.id)}'); return false;">${ICONS.edit}<span>Edit</span></a>
+              <a class="act-btn del" href="#" onclick="deleteResource('${esc(r.id)}'); return false;">${ICONS.trash}<span>Delete</span></a>
+            </div></td>
+          </tr>`;
+        }).join("")
         : '<tr><td colspan="4" class="empty">No resources uploaded yet.</td></tr>';
     } catch (err) {
       tbody.innerHTML = `<tr><td colspan="4" class="error">${esc(err.message)}</td></tr>`;
     }
   }
 
+  window.editResource = function (id) {
+    const r = itemsCache.find(x => String(x.id) === String(id));
+    if (!r) return;
+    editingId = id;
+    document.getElementById("res-title").value = r.title || "";
+    document.getElementById("res-category").value = r.category || "Lecture notes";
+    document.getElementById("res-batch").value = r.batch || "";
+    fileInput.value = "";
+    document.getElementById("resource-error").textContent = "";
+    if (heading) heading.textContent = "Edit resource";
+    if (fileLabel) fileLabel.textContent = "Replace file (optional, max 25 MB)";
+    if (submitBtn) submitBtn.innerHTML = ICONS.save + "<span>Save Changes</span>";
+    if (cancelBtn) cancelBtn.style.display = "inline-block";
+    form.scrollIntoView({ behavior: "smooth" });
+  };
+
   window.deleteResource = async function (id) {
     if (!confirm("Delete this resource?")) return;
     try {
       await api(`/api/resources/${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (String(editingId) === String(id)) resetForm();
       draw();
     } catch (err) {
       alert(err.message);
     }
   };
 
-  document.getElementById("resource-upload-btn").addEventListener("click", async () => {
+  if (cancelBtn) cancelBtn.addEventListener("click", resetForm);
+
+  submitBtn.addEventListener("click", async () => {
     const errEl = document.getElementById("resource-error");
     const title = document.getElementById("res-title").value.trim();
     const category = document.getElementById("res-category").value;
@@ -928,6 +1079,7 @@ async function initResourceAdmin() {
     const file = fileInput.files[0];
 
     if (!title || !batch) { errEl.textContent = "File title and batch are required."; return; }
+    if (!editingId && !file) { errEl.textContent = "Please select a file to upload."; return; }
     if (file && file.size > 25 * 1024 * 1024) { errEl.textContent = "File must be under 25 MB."; return; }
 
     const fd = new FormData();
@@ -938,10 +1090,12 @@ async function initResourceAdmin() {
 
     errEl.textContent = "";
     try {
-      await api("/api/resources", { method: "POST", body: fd });
-      document.getElementById("res-title").value = "";
-      document.getElementById("res-batch").value = "";
-      fileInput.value = "";
+      if (editingId) {
+        await api(`/api/resources/${encodeURIComponent(editingId)}`, { method: "PUT", body: fd });
+      } else {
+        await api("/api/resources", { method: "POST", body: fd });
+      }
+      resetForm();
       draw();
     } catch (err) {
       errEl.textContent = err.message;
@@ -950,7 +1104,7 @@ async function initResourceAdmin() {
   draw();
 }
 
-/* ---- admin: gallery upload ---- */
+/* ---- admin: gallery upload & album management ---- */
 async function initGalleryAdmin() {
   const form = document.getElementById("gallery-form");
   if (!form) return;
@@ -958,44 +1112,137 @@ async function initGalleryAdmin() {
 
   const fileInput = form.querySelector('input[type="file"]');
   const albumSel = document.getElementById("gal-album");
+  const filterSel = document.getElementById("gal-filter-album");
+  const albumListEl = document.getElementById("admin-album-list");
   const grid = document.getElementById("admin-gallery-grid");
+  const albHeading = document.getElementById("alb-form-heading");
+  const albumFormBtn = document.getElementById("album-create-btn");
+  const albumCancelBtn = document.getElementById("album-cancel-btn");
+  let albumsCache = [];
+  let editingAlbumId = null;
+
+  function resetAlbumForm() {
+    editingAlbumId = null;
+    ["alb-title", "alb-year", "alb-venue", "alb-tagline", "alb-desc"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    });
+    const errEl = document.getElementById("album-error");
+    if (errEl) errEl.textContent = "";
+    if (albHeading) albHeading.textContent = "Create new album";
+    if (albumFormBtn) albumFormBtn.innerHTML = ICONS.plus + "<span>Create Album</span>";
+    if (albumCancelBtn) albumCancelBtn.style.display = "none";
+  }
 
   async function loadAlbums() {
-    if (!albumSel) return;
     try {
       const { albums } = await api("/api/gallery");
-      albumSel.innerHTML = '<option value="">Standalone / Unassigned</option>' +
-        albums.map(a => `<option value="${esc(a.id)}">${esc(a.title)}${a.year ? ` (${esc(a.year)})` : ""}</option>`).join("");
+      albumsCache = albums;
+      const optionsHtml = albums.map(a =>
+        `<option value="${esc(a.id)}">${esc(a.title)}${a.year ? ` (${esc(a.year)})` : ""}</option>`
+      ).join("");
+      if (albumSel) {
+        const prev = albumSel.value;
+        albumSel.innerHTML = '<option value="">Standalone / Unassigned</option>' + optionsHtml;
+        if (prev) albumSel.value = prev;
+      }
+      if (filterSel) {
+        const prev = filterSel.value;
+        filterSel.innerHTML = '<option value="">All albums (recent 48)</option><option value="standalone">Standalone / Unassigned</option>' + optionsHtml;
+        if (prev) filterSel.value = prev;
+      }
+      if (albumListEl) {
+        albumListEl.innerHTML = albums.length
+          ? albums.map(a => `
+            <div class="album-row">
+              <div class="album-row-meta">
+                <strong>${esc(a.title)}${a.year ? ` (${esc(a.year)})` : ""}</strong>
+                <small>${esc(a.venue || "SUST")} • ${a.photos ? a.photos.length : 0} photo(s)</small>
+              </div>
+              <div class="act-group">
+                <a class="act-btn edit" href="#" onclick="editAlbum('${esc(a.id)}'); return false;">${ICONS.edit}<span>Edit</span></a>
+                <a class="act-btn del" href="#" onclick="deleteAlbum('${esc(a.id)}'); return false;">${ICONS.trash}<span>Delete</span></a>
+              </div>
+            </div>`).join("")
+          : '<p class="empty">No albums created yet.</p>';
+      }
     } catch { }
   }
 
   async function draw() {
     grid.innerHTML = '<p class="empty">Loading...</p>';
     try {
-      const items = await api("/api/gallery/photos");
-      grid.innerHTML = items.length
-        ? items.slice(0, 48).map(g => `<div class="gallery-item" title="${esc(g.title)}${g.album_title ? " — " + esc(g.album_title) : ""}">
+      const filter = filterSel ? filterSel.value : "";
+      const url = filter ? `/api/gallery/photos?album_id=${encodeURIComponent(filter)}` : "/api/gallery/photos";
+      const items = await api(url);
+      const visible = filter ? items : items.slice(0, 48);
+      grid.innerHTML = visible.length
+        ? visible.map(g => `<div class="gallery-item" title="${esc(g.title)}${g.album_title ? " — " + esc(g.album_title) : ""}">
             <img src="${esc(g.src)}" alt="${esc(g.title)}" loading="lazy">
             <span class="gal-cap">${esc(g.title)}</span>
-            <button type="button" class="gal-del" onclick="deleteGallery('${esc(g.id)}')">×</button>
+            <button type="button" class="gal-feat-btn${g.is_featured ? " active" : ""}" title="${g.is_featured ? "Featured on Home (click to unfeature)" : "Feature on Home"}" onclick="toggleFeaturePhoto('${esc(g.id)}', ${!g.is_featured})">${g.is_featured ? "★" : "☆"}</button>
+            <button type="button" class="gal-del" title="Delete image" onclick="deleteGallery('${esc(g.id)}')">×</button>
           </div>`).join("")
-        : '<p class="empty">No images uploaded yet.</p>';
+        : '<p class="empty">No images in this view.</p>';
     } catch (err) {
       grid.innerHTML = `<p class="error">${esc(err.message)}</p>`;
     }
   }
 
-  window.deleteGallery = async function (id) {
-    if (!confirm("Delete this image?")) return;
+  window.editAlbum = function (id) {
+    const a = albumsCache.find(x => String(x.id) === String(id));
+    if (!a) return;
+    editingAlbumId = id;
+    document.getElementById("alb-title").value = a.title || "";
+    document.getElementById("alb-year").value = a.year || "";
+    document.getElementById("alb-venue").value = a.venue || "";
+    document.getElementById("alb-tagline").value = a.tagline || "";
+    document.getElementById("alb-desc").value = a.desc || "";
+    if (albHeading) albHeading.textContent = "Edit album";
+    if (albumFormBtn) albumFormBtn.innerHTML = ICONS.save + "<span>Save Album</span>";
+    if (albumCancelBtn) albumCancelBtn.style.display = "inline-block";
+    document.getElementById("album-form").scrollIntoView({ behavior: "smooth" });
+  };
+
+  window.deleteAlbum = async function (id) {
+    if (!confirm("Delete this album? Its photos will become standalone rather than deleted.")) return;
     try {
-      await api(`/api/gallery/photos/${encodeURIComponent(id)}`, { method: "DELETE" });
+      await api(`/api/gallery/albums/${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (String(editingAlbumId) === String(id)) resetAlbumForm();
+      if (filterSel && filterSel.value === String(id)) filterSel.value = "";
+      await loadAlbums();
       draw();
     } catch (err) {
       alert(err.message);
     }
   };
 
-  const albumFormBtn = document.getElementById("album-create-btn");
+  window.toggleFeaturePhoto = async function (id, nextState) {
+    try {
+      await api(`/api/gallery/photos/${encodeURIComponent(id)}/feature`, {
+        method: "PATCH",
+        body: { is_featured: nextState }
+      });
+      draw();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  window.deleteGallery = async function (id) {
+    if (!confirm("Delete this image?")) return;
+    try {
+      await api(`/api/gallery/photos/${encodeURIComponent(id)}`, { method: "DELETE" });
+      await loadAlbums();
+      draw();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  if (filterSel) filterSel.addEventListener("change", draw);
+  if (albumCancelBtn) albumCancelBtn.addEventListener("click", resetAlbumForm);
+
   if (albumFormBtn) {
     albumFormBtn.addEventListener("click", async () => {
       const errEl = document.getElementById("album-error");
@@ -1007,16 +1254,22 @@ async function initGalleryAdmin() {
       if (!title) { errEl.textContent = "Album title is required."; return; }
       errEl.textContent = "";
       try {
-        const created = await api("/api/gallery/albums", {
-          method: "POST",
-          body: { title, year, venue, tagline, desc }
-        });
-        ["alb-title", "alb-year", "alb-venue", "alb-tagline", "alb-desc"].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.value = "";
-        });
-        await loadAlbums();
-        if (albumSel) albumSel.value = created.id;
+        if (editingAlbumId) {
+          await api(`/api/gallery/albums/${encodeURIComponent(editingAlbumId)}`, {
+            method: "PUT",
+            body: { title, year, venue, tagline, desc }
+          });
+          resetAlbumForm();
+          await loadAlbums();
+        } else {
+          const created = await api("/api/gallery/albums", {
+            method: "POST",
+            body: { title, year, venue, tagline, desc }
+          });
+          resetAlbumForm();
+          await loadAlbums();
+          if (albumSel) albumSel.value = created.id;
+        }
       } catch (err) {
         errEl.textContent = err.message;
       }
@@ -1047,6 +1300,7 @@ async function initGalleryAdmin() {
       document.getElementById("gal-title").value = "";
       document.getElementById("gal-batch").value = "";
       fileInput.value = "";
+      await loadAlbums();
       draw();
     } catch (err) {
       errEl.textContent = err.message;
@@ -1071,7 +1325,13 @@ async function initAchievementAdmin() {
     editingId = null;
     ["ach-name", "ach-title", "ach-desc", "ach-date", "ach-venue", "ach-rank", "ach-teams", "ach-tags"].forEach(k => $(k).value = "");
     $("ach-photo").value = "";
-    $("ach-photo-preview").style.display = "none";
+    const preview = $("ach-photo-preview");
+    preview.style.display = "none";
+    preview.dataset.existingSrc = "";
+    const rmWrap = $("ach-remove-photo-wrap");
+    const rmChk = $("ach-remove-photo");
+    if (rmWrap) rmWrap.style.display = "none";
+    if (rmChk) rmChk.checked = false;
     $("achievement-error").textContent = "";
     const heading = $("ach-form-heading");
     if (heading) heading.textContent = "Add achievement";
@@ -1112,12 +1372,19 @@ async function initAchievementAdmin() {
     $("ach-rank").value = a.rank || "";
     $("ach-teams").value = a.teams || "";
     $("ach-tags").value = (a.tags || []).join(", ");
+    const preview = $("ach-photo-preview");
     if (a.photo) {
-      $("ach-photo-preview").src = a.photo;
-      $("ach-photo-preview").style.display = "block";
+      preview.src = a.photo;
+      preview.dataset.existingSrc = a.photo;
+      preview.style.display = "block";
     } else {
-      $("ach-photo-preview").style.display = "none";
+      preview.style.display = "none";
+      preview.dataset.existingSrc = "";
     }
+    const rmWrap = $("ach-remove-photo-wrap");
+    const rmChk = $("ach-remove-photo");
+    if (rmWrap) rmWrap.style.display = a.photo ? "inline-flex" : "none";
+    if (rmChk) rmChk.checked = false;
     const heading = $("ach-form-heading");
     if (heading) heading.textContent = "Edit achievement";
     const cancelBtn = $("achievement-cancel-btn");
@@ -1156,6 +1423,7 @@ async function initAchievementAdmin() {
     fd.append("tags", $("ach-tags").value);
     const photoFile = $("ach-photo").files[0];
     if (photoFile) fd.append("photo", photoFile);
+    else if (editingId && $("ach-remove-photo")?.checked) fd.append("removePhoto", "true");
 
     $("achievement-error").textContent = "";
     try {
@@ -1180,6 +1448,7 @@ async function initCommitteeAdmin() {
   if (!(await requireLogin())) return;
 
   const $ = x => document.getElementById(x);
+  const termFilter = $("committee-term-filter");
   let editingId = null;
   let itemsCache = [];
 
@@ -1190,7 +1459,14 @@ async function initCommitteeAdmin() {
     $("mem-email").value = "";
     $("mem-photo").value = "";
     const preview = $("mem-photo-preview");
-    if (preview) preview.style.display = "none";
+    if (preview) {
+      preview.style.display = "none";
+      preview.dataset.existingSrc = "";
+    }
+    const rmWrap = $("mem-remove-photo-wrap");
+    const rmChk = $("mem-remove-photo");
+    if (rmWrap) rmWrap.style.display = "none";
+    if (rmChk) rmChk.checked = false;
     $("committee-error").textContent = "";
     const heading = $("mem-form-heading");
     if (heading) heading.textContent = "Add committee member";
@@ -1198,26 +1474,47 @@ async function initCommitteeAdmin() {
     if (cancelBtn) cancelBtn.style.display = "none";
   }
 
+  function renderRows() {
+    const tbody = $("committee-table-body");
+    const selectedTerm = termFilter ? termFilter.value : "";
+    const filtered = itemsCache
+      .filter(m => !selectedTerm || m.term === selectedTerm)
+      .slice()
+      .sort((a, b) => (parseInt(b.term, 10) || 0) - (parseInt(a.term, 10) || 0) || roleRank(a.role) - roleRank(b.role));
+
+    tbody.innerHTML = filtered.length
+      ? filtered.map(m => `<tr>
+          <td>${m.photo ? `<img src="${esc(m.photo)}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;">` : ""}${esc(m.name)}</td>
+          <td>${esc(m.role)}</td>
+          <td>${esc(m.term)}</td>
+          <td><div class="act-group">
+              <a class="act-btn edit" href="#" onclick="editCommitteeMember('${esc(m.id)}'); return false;">${ICONS.edit}<span>Edit</span></a>
+              <a class="act-btn del" href="#" onclick="deleteCommitteeMember('${esc(m.id)}'); return false;">${ICONS.trash}<span>Delete</span></a>
+          </div></td>
+        </tr>`).join("")
+      : '<tr><td colspan="4" class="empty">No committee members found.</td></tr>';
+  }
+
   async function drawTable() {
     const tbody = $("committee-table-body");
     tbody.innerHTML = '<tr><td colspan="4" class="empty">Loading...</td></tr>';
     try {
       itemsCache = await api("/api/committee");
-      tbody.innerHTML = itemsCache.length
-        ? itemsCache.map(m => `<tr>
-            <td>${m.photo ? `<img src="${esc(m.photo)}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;">` : ""}${esc(m.name)}</td>
-            <td>${esc(m.role)}</td>
-            <td>${esc(m.term)}</td>
-            <td><div class="act-group">
-                <a class="act-btn edit" href="#" onclick="editCommitteeMember('${esc(m.id)}'); return false;">${ICONS.edit}<span>Edit</span></a>
-                <a class="act-btn del" href="#" onclick="deleteCommitteeMember('${esc(m.id)}'); return false;">${ICONS.trash}<span>Delete</span></a>
-            </div></td>
-          </tr>`).join("")
-        : '<tr><td colspan="4" class="empty">No committee members yet.</td></tr>';
+      if (termFilter) {
+        const prev = termFilter.value;
+        const terms = [...new Set(itemsCache.map(m => m.term).filter(Boolean))]
+          .sort((a, b) => (parseInt(b, 10) || 0) - (parseInt(a, 10) || 0));
+        termFilter.innerHTML = '<option value="">All terms</option>' +
+          terms.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join("");
+        if (prev && terms.includes(prev)) termFilter.value = prev;
+      }
+      renderRows();
     } catch (err) {
       tbody.innerHTML = `<tr><td colspan="4" class="error">${esc(err.message)}</td></tr>`;
     }
   }
+
+  if (termFilter) termFilter.addEventListener("change", renderRows);
 
   window.editCommitteeMember = function (id) {
     const m = itemsCache.find(x => String(x.id) === String(id));
@@ -1231,9 +1528,19 @@ async function initCommitteeAdmin() {
     $("mem-email").value = m.email || "";
     const preview = $("mem-photo-preview");
     if (preview) {
-      if (m.photo) { preview.src = m.photo; preview.style.display = "block"; }
-      else preview.style.display = "none";
+      if (m.photo) {
+        preview.src = m.photo;
+        preview.dataset.existingSrc = m.photo;
+        preview.style.display = "block";
+      } else {
+        preview.style.display = "none";
+        preview.dataset.existingSrc = "";
+      }
     }
+    const rmWrap = $("mem-remove-photo-wrap");
+    const rmChk = $("mem-remove-photo");
+    if (rmWrap) rmWrap.style.display = m.photo ? "inline-flex" : "none";
+    if (rmChk) rmChk.checked = false;
     const heading = $("mem-form-heading");
     if (heading) heading.textContent = "Edit committee member";
     const cancelBtn = $("committee-cancel-btn");
@@ -1245,7 +1552,7 @@ async function initCommitteeAdmin() {
     if (!confirm("Delete this member?")) return;
     try {
       await api(`/api/committee/${encodeURIComponent(id)}`, { method: "DELETE" });
-      if (editingId === id) resetForm();
+      if (String(editingId) === String(id)) resetForm();
       drawTable();
     } catch (err) {
       alert(err.message);
@@ -1273,6 +1580,7 @@ async function initCommitteeAdmin() {
     fd.append("note", note);
     fd.append("email", email);
     if (photoFile) fd.append("photo", photoFile);
+    else if (editingId && $("mem-remove-photo")?.checked) fd.append("removePhoto", "true");
 
     $("committee-error").textContent = "";
     try {
@@ -1297,27 +1605,46 @@ async function initMessagesAdmin() {
   if (!tbody) return;
   if (!(await requireLogin())) return;
 
+  const filterSel = document.getElementById("msg-status-filter");
+  const unreadBadge = document.getElementById("msg-unread-badge");
+  let itemsCache = [];
+
+  function renderRows() {
+    const unreadCount = itemsCache.filter(m => !m.is_read).length;
+    if (unreadBadge) {
+      unreadBadge.textContent = unreadCount + " unread";
+      unreadBadge.style.display = unreadCount > 0 ? "inline-block" : "none";
+    }
+    const mode = filterSel ? filterSel.value : "all";
+    const filtered = itemsCache.filter(m =>
+      mode === "unread" ? !m.is_read : mode === "read" ? m.is_read : true
+    );
+    tbody.innerHTML = filtered.length
+      ? filtered.map(m => `
+        <tr class="${m.is_read ? "" : "msg-unread"}">
+          <td><strong>${esc(m.name)}</strong><br><small>${esc(m.email)}</small></td>
+          <td>${m.subject ? `<strong>${esc(m.subject)}</strong><br>` : ""}${esc(m.message)}</td>
+          <td>${esc(String(m.created_at || "").slice(0, 16).replace("T", " "))}</td>
+          <td><span class="status-pill ${m.is_read ? "pub" : "draft"}">${m.is_read ? "Read" : "Unread"}</span></td>
+          <td><div class="act-group">
+            <a class="act-btn read" href="#" onclick="toggleReadMsg('${esc(m.id)}', ${!m.is_read}); return false;">${ICONS.check}<span>Mark ${m.is_read ? "unread" : "read"}</span></a>
+            <a class="act-btn del" href="#" onclick="deleteMsg('${esc(m.id)}'); return false;">${ICONS.trash}<span>Delete</span></a>
+          </div></td>
+        </tr>`).join("")
+      : '<tr><td colspan="5" class="empty">No contact messages match this filter.</td></tr>';
+  }
+
   async function draw() {
     tbody.innerHTML = '<tr><td colspan="5" class="empty">Loading...</td></tr>';
     try {
-      const items = await api("/api/contact");
-      tbody.innerHTML = items.length
-        ? items.map(m => `
-          <tr class="${m.is_read ? "" : "msg-unread"}">
-            <td><strong>${esc(m.name)}</strong><br><small>${esc(m.email)}</small></td>
-            <td>${m.subject ? `<strong>${esc(m.subject)}</strong><br>` : ""}${esc(m.message)}</td>
-            <td>${esc(String(m.created_at || "").slice(0, 16).replace("T", " "))}</td>
-            <td><span class="status-pill ${m.is_read ? "pub" : "draft"}">${m.is_read ? "Read" : "Unread"}</span></td>
-            <td><div class="act-group">
-              <a class="act-btn read" href="#" onclick="toggleReadMsg('${esc(m.id)}', ${!m.is_read}); return false;">${ICONS.check}<span>Mark ${m.is_read ? "unread" : "read"}</span></a>
-              <a class="act-btn del" href="#" onclick="deleteMsg('${esc(m.id)}'); return false;">${ICONS.trash}<span>Delete</span></a>
-            </div></td>
-          </tr>`).join("")
-        : '<tr><td colspan="5" class="empty">No contact messages yet.</td></tr>';
+      itemsCache = await api("/api/contact");
+      renderRows();
     } catch (err) {
       tbody.innerHTML = `<tr><td colspan="5" class="error">${esc(err.message)}</td></tr>`;
     }
   }
+
+  if (filterSel) filterSel.addEventListener("change", renderRows);
 
   window.toggleReadMsg = async function (id, nextState) {
     try {

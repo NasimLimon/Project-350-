@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/jpeg" href="images/societylogo.jpg">
-  <title>Contact Messages</title>
+  <title>Admin Messages — Software Society, SUST</title>
   <link rel="stylesheet" href="style.css">
 </head>
 
@@ -29,21 +29,32 @@
         <div><a href="admin-messages.html" class="active">Messages</a></div>
       </div>
       <div class="admin-main">
-        <strong style="display:block; margin-bottom:12px;">Contact form submissions</strong>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <strong>Contact form submissions</strong>
+            <span id="msg-unread-badge" class="status-pill draft" style="display:none;"></span>
+          </div>
+          <select id="msg-status-filter" aria-label="Filter messages" style="width:auto; min-width:140px; padding:7px 10px;">
+            <option value="all">All messages</option>
+            <option value="unread">Unread only</option>
+            <option value="read">Read only</option>
+          </select>
+        </div>
         <table>
-          <tr>
-            <th>Sender</th>
-            <th>Message</th>
-            <th>Received</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
+          <thead>
+            <tr>
+              <th>Sender</th>
+              <th>Message</th>
+              <th>Received</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
           <tbody id="messages-table-body"></tbody>
         </table>
       </div>
     </div>
   </div>
-  <script src="script.js"></script>
   <footer class="info-footer">
     <div class="info-footer-grid">
       <div class="info-footer-col">
@@ -69,6 +80,7 @@
       </div>
     </div>
   </footer>
+  <script src="script.js"></script>
 </body>
 
 </html>

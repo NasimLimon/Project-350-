@@ -28,7 +28,10 @@ router.get("/", async (req, res, next) => {
     const where = [];
     const params = [];
 
-    if (category && ALLOWED_CATS.has(category)) {
+    if (category) {
+      if (!ALLOWED_CATS.has(category)) {
+        return res.status(400).json({ error: "Invalid resource category." });
+      }
       where.push("category = ?");
       params.push(category);
     }
@@ -65,7 +68,7 @@ router.get("/:id/download", async (req, res, next) => {
     }
     const absPath = path.resolve(__dirname, "../../", item.file_path);
     const uploadsDir = path.resolve(__dirname, "../../uploads/resources");
-    if (!absPath.startsWith(uploadsDir) || !fs.existsSync(absPath)) {
+    if (!absPath.startsWith(uploadsDir + path.sep) || !fs.existsSync(absPath)) {
       return res.status(404).json({ error: "Stored file is missing on server." });
     }
     res.download(absPath, item.file_name || path.basename(absPath));
@@ -75,34 +78,97 @@ router.get("/:id/download", async (req, res, next) => {
 });
 
 router.post("/", requireAuth, uploadResource.single("file"), async (req, res, next) => {
+  const uploadedPath = req.file ? `uploads/resources/${req.file.filename}` : null;
   try {
     const title = String(req.body.title || "").trim();
     const category = String(req.body.category || "Lecture notes").trim();
     const batch = String(req.body.batch || "").trim();
 
     if (!title || !batch) {
-      if (req.file) removeUploadedFile(`uploads/resources/${req.file.filename}`);
+      removeUploadedFile(uploadedPath);
       return res.status(400).json({ error: "File title and batch are required." });
     }
+    if (title.length > 255 || batch.length > 40) {
+      removeUploadedFile(uploadedPath);
+      return res.status(400).json({ error: "Title (max 255) or batch (max 40) exceeds allowed length." });
+    }
     if (!ALLOWED_CATS.has(category)) {
-      if (req.file) removeUploadedFile(`uploads/resources/${req.file.filename}`);
+      removeUploadedFile(uploadedPath);
       return res.status(400).json({ error: "Invalid resource category." });
     }
+    if (!req.file) {
+      return res.status(400).json({ error: "Please select a file to upload." });
+    }
 
-    const filePath = req.file ? `uploads/resources/${req.file.filename}` : null;
-    const fileName = req.file ? req.file.originalname : null;
-    const fileSize = req.file ? req.file.size : null;
-    const mimeType = req.file ? req.file.mimetype : null;
+    const fileName = req.file.originalname;
+    const fileSize = req.file.size;
+    const mimeType = req.file.mimetype;
 
     const [result] = await pool.query(
       `INSERT INTO resources (title, category, batch, file_path, file_name, file_size, mime_type)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [title, category, batch, filePath, fileName, fileSize, mimeType]
+      [title, category, batch, uploadedPath, fileName, fileSize, mimeType]
     );
 
     const [rows] = await pool.query("SELECT * FROM resources WHERE id = ?", [result.insertId]);
     res.status(201).json(mapRow(rows[0]));
   } catch (err) {
+    removeUploadedFile(uploadedPath);
+    next(err);
+  }
+});
+
+router.put("/:id", requireAuth, uploadResource.single("file"), async (req, res, next) => {
+  const uploadedPath = req.file ? `uploads/resources/${req.file.filename}` : null;
+  try {
+    const id = parsePositiveId(req.params.id);
+    if (!id) {
+      removeUploadedFile(uploadedPath);
+      return res.status(400).json({ error: "Invalid resource ID." });
+    }
+    const [existing] = await pool.query("SELECT * FROM resources WHERE id = ? LIMIT 1", [id]);
+    if (!existing[0]) {
+      removeUploadedFile(uploadedPath);
+      return res.status(404).json({ error: "Resource not found." });
+    }
+
+    const title = String(req.body.title || "").trim();
+    const category = String(req.body.category || "Lecture notes").trim();
+    const batch = String(req.body.batch || "").trim();
+
+    if (!title || !batch) {
+      removeUploadedFile(uploadedPath);
+      return res.status(400).json({ error: "File title and batch are required." });
+    }
+    if (title.length > 255 || batch.length > 40) {
+      removeUploadedFile(uploadedPath);
+      return res.status(400).json({ error: "Title (max 255) or batch (max 40) exceeds allowed length." });
+    }
+    if (!ALLOWED_CATS.has(category)) {
+      removeUploadedFile(uploadedPath);
+      return res.status(400).json({ error: "Invalid resource category." });
+    }
+
+    const filePath = uploadedPath || existing[0].file_path;
+    const fileName = req.file ? req.file.originalname : existing[0].file_name;
+    const fileSize = req.file ? req.file.size : existing[0].file_size;
+    const mimeType = req.file ? req.file.mimetype : existing[0].mime_type;
+
+    await pool.query(
+      `UPDATE resources
+       SET title = ?, category = ?, batch = ?, file_path = ?, file_name = ?, file_size = ?, mime_type = ?
+       WHERE id = ?`,
+      [title, category, batch, filePath, fileName, fileSize, mimeType, id]
+    );
+
+    if (uploadedPath && existing[0].file_path) {
+      removeUploadedFile(existing[0].file_path);
+    }
+
+    const [rows] = await pool.query("SELECT * FROM resources WHERE id = ?", [id]);
+    res.json(mapRow(rows[0]));
+  } catch (err) {
+    removeUploadedFile(uploadedPath);
     next(err);
   }
 });

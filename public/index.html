@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
   <meta charset="UTF-8">
@@ -385,12 +385,16 @@
       width: 24px;
       height: 24px;
       padding: 11px;
-      background: var(--gold-tint);
+      background: var(--brand-tint);
       border-radius: 50%;
       box-sizing: content-box;
-      stroke: var(--gold);
+      stroke: var(--brand);
       margin-bottom: 10px;
     }
+
+    .stat-item.gold svg { background: var(--gold-tint); stroke: var(--gold); }
+    .stat-item.crimson svg { background: var(--accent-tint); stroke: var(--accent); }
+    .stat-item.green svg { background: var(--success-tint); stroke: var(--success); }
 
     .stat-num {
       display: block;
@@ -628,7 +632,7 @@
         </div>
         <div class="home-ne-col">
           <div class="home-ne-head">
-            <h2 class="dark-heading">Upcoming Event</h2>
+            <h2 class="dark-heading" id="home-event-title">Upcoming Event</h2>
             <a class="home-ne-all" href="events.html">All events →</a>
           </div>
           <div id="home-event-card" class="home-ne-slot"><p class="dark-empty">Loading upcoming event...</p></div>
@@ -683,39 +687,10 @@
         <h3>Campus Moments</h3>
         <a href="gallery.html">Open full gallery →</a>
       </div>
-      <div id="home-gallery-grid" class="home-photo-grid"></div>
+      <div id="home-gallery-grid" class="home-photo-grid"><p class="empty">Loading campus moments...</p></div>
     </div>
   </div>
 
-  <script src="script.js"></script>
-  <script>
-    (function () {
-      const slides = document.querySelectorAll("#hero-slider .slide");
-      const dotsWrap = document.getElementById("slide-dots");
-      const prevBtn = document.getElementById("slide-prev");
-      const nextBtn = document.getElementById("slide-next");
-      let current = 0;
-
-      slides.forEach((_, i) => {
-        const dot = document.createElement("span");
-        if (i === 0) dot.classList.add("active");
-        dot.addEventListener("click", () => show(i));
-        dotsWrap.appendChild(dot);
-      });
-
-      function show(i) {
-        slides[current].classList.remove("active");
-        dotsWrap.children[current].classList.remove("active");
-        current = (i + slides.length) % slides.length;
-        slides[current].classList.add("active");
-        dotsWrap.children[current].classList.add("active");
-      }
-
-      if (prevBtn) prevBtn.addEventListener("click", () => show(current - 1));
-      if (nextBtn) nextBtn.addEventListener("click", () => show(current + 1));
-      setInterval(() => show(current + 1), 4500);
-    })();
-  </script>
   <footer class="info-footer">
     <div class="info-footer-grid">
       <div class="info-footer-col">
@@ -746,6 +721,55 @@
       </div>
     </div>
   </footer>
+  <script src="script.js"></script>
+  <script>
+    (function () {
+      const slides = document.querySelectorAll("#hero-slider .slide");
+      const dotsWrap = document.getElementById("slide-dots");
+      const prevBtn = document.getElementById("slide-prev");
+      const nextBtn = document.getElementById("slide-next");
+      let current = 0;
+      let timer = null;
+
+      slides.forEach((_, i) => {
+        const dot = document.createElement("span");
+        dot.setAttribute("role", "button");
+        dot.setAttribute("tabindex", "0");
+        dot.setAttribute("aria-label", `Go to slide ${i + 1}`);
+        if (i === 0) dot.classList.add("active");
+        dot.addEventListener("click", () => go(i));
+        dot.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            go(i);
+          }
+        });
+        dotsWrap.appendChild(dot);
+      });
+
+      function show(i) {
+        slides[current].classList.remove("active");
+        dotsWrap.children[current].classList.remove("active");
+        current = (i + slides.length) % slides.length;
+        slides[current].classList.add("active");
+        dotsWrap.children[current].classList.add("active");
+      }
+
+      function resetTimer() {
+        if (timer) clearInterval(timer);
+        timer = setInterval(() => show(current + 1), 4500);
+      }
+
+      function go(i) {
+        show(i);
+        resetTimer();
+      }
+
+      if (prevBtn) prevBtn.addEventListener("click", () => go(current - 1));
+      if (nextBtn) nextBtn.addEventListener("click", () => go(current + 1));
+      resetTimer();
+    })();
+  </script>
 </body>
 
 </html>

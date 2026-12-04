@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/jpeg" href="images/societylogo.jpg">
-  <title>Gallery</title>
+  <title>Gallery — Software Society, SUST</title>
   <link rel="stylesheet" href="style.css">
   <style>
     .gal-nav { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 24px; }
@@ -28,9 +28,17 @@
     .gal-cat-grid img.feat { grid-column:span 2; grid-row:span 2; height:100%; min-height:374px; }
     @media (max-width:620px){ .gal-cat-grid img.feat{ grid-column:span 1; grid-row:span 1; height:200px; min-height:0; } .gal-head,.gal-body{padding-left:20px;padding-right:20px;} }
     .gal-soon { color:var(--text-soft); font-size:13.5px; background:var(--surface-alt); border:1px dashed var(--border-strong); border-radius:10px; padding:22px; text-align:center; }
-    .gal-lb { display:none; position:fixed; inset:0; background:rgba(10,14,20,.9); z-index:1000; align-items:center; justify-content:center; cursor:zoom-out; padding:30px; }
+    .gal-cap { pointer-events:none; }
+    .gal-lb { display:none; position:fixed; inset:0; background:rgba(10,14,20,.92); z-index:1000; align-items:center; justify-content:center; padding:30px; flex-direction:column; gap:12px; }
     .gal-lb.active { display:flex; }
-    .gal-lb img { max-width:92vw; max-height:90vh; border-radius:12px; }
+    .gal-lb img { max-width:90vw; max-height:82vh; border-radius:12px; box-shadow:0 20px 60px rgba(0,0,0,.55); }
+    .gal-lb-cap { color:#e2e8f0; font-size:14px; font-weight:500; text-align:center; max-width:720px; }
+    .gal-lb-close { position:fixed; top:16px; right:20px; width:40px; height:40px; margin:0; padding:0; border-radius:50%; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.25); color:#fff; font-size:22px; box-shadow:none; }
+    .gal-lb-nav { position:fixed; top:50%; transform:translateY(-50%); width:42px; height:42px; margin:0; padding:0; border-radius:50%; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.25); color:#fff; font-size:22px; box-shadow:none; }
+    .gal-lb-nav.prev { left:16px; }
+    .gal-lb-nav.next { right:16px; }
+    .gal-lb-close:hover, .gal-lb-nav:hover { background:rgba(255,255,255,.28); filter:none; }
+    .gal-lb-nav:hover { transform:translateY(-50%); }
   </style>
 </head>
 
@@ -54,9 +62,11 @@
     <a href="committee.html">About</a>
     <a href="contact.html">Contact</a>
   </nav>
-  <div class="container">
-    <p class="section-title">Gallery</p>
-    <p class="form-hint">Photos from society events and activities.</p>
+  <div class="container wide">
+    <div class="page-head">
+      <p class="section-title">Gallery</p>
+      <p class="sub">Photos and memories from society events, orientations, and sports weeks</p>
+    </div>
     <div class="gal-nav" id="gal-nav"></div>
     <div id="gal-cats"></div>
     <div id="gallery-extra-wrap" style="display:none; margin-top:24px;">
@@ -64,26 +74,6 @@
       <div class="gallery-grid" id="gallery-list"></div>
     </div>
   </div>
-  <script src="script.js"></script>
-  <script>
-    document.addEventListener("DOMContentLoaded", () => {
-      const lb = document.createElement("div");
-      lb.className = "gal-lb";
-      lb.innerHTML = "<img alt='Gallery photo'>";
-      document.body.appendChild(lb);
-
-      function openLb(e) {
-        if (e.target.tagName !== "IMG") return;
-        lb.firstChild.src = e.target.src;
-        lb.classList.add("active");
-      }
-
-      document.getElementById("gal-cats").addEventListener("click", openLb);
-      document.getElementById("gallery-list").addEventListener("click", openLb);
-      lb.addEventListener("click", () => lb.classList.remove("active"));
-      document.addEventListener("keydown", e => { if (e.key === "Escape") lb.classList.remove("active"); });
-    });
-  </script>
   <footer class="info-footer">
     <div class="info-footer-grid">
       <div class="info-footer-col">
@@ -110,6 +100,51 @@
       </div>
     </div>
   </footer>
+  <script src="script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const lb = document.createElement("div");
+      lb.className = "gal-lb";
+      lb.innerHTML = "<button type='button' class='gal-lb-close' aria-label='Close'>×</button><button type='button' class='gal-lb-nav prev' aria-label='Previous photo'>‹</button><img alt='Gallery photo'><p class='gal-lb-cap'></p><button type='button' class='gal-lb-nav next' aria-label='Next photo'>›</button>";
+      document.body.appendChild(lb);
+
+      const lbImg = lb.querySelector("img");
+      const lbCap = lb.querySelector(".gal-lb-cap");
+      let currentImgs = [];
+      let currentIdx = -1;
+
+      function showAt(idx) {
+        if (!currentImgs.length) return;
+        currentIdx = (idx + currentImgs.length) % currentImgs.length;
+        const img = currentImgs[currentIdx];
+        lbImg.src = img.src;
+        lbCap.textContent = img.alt || "";
+      }
+
+      function openLb(e) {
+        const img = e.target.tagName === "IMG" ? e.target : e.target.closest(".gallery-item")?.querySelector("img");
+        if (!img) return;
+        const scope = img.closest(".gal-cat-grid, #gallery-list") || document;
+        currentImgs = [...scope.querySelectorAll("img")];
+        const idx = currentImgs.indexOf(img);
+        showAt(idx >= 0 ? idx : 0);
+        lb.classList.add("active");
+      }
+
+      document.getElementById("gal-cats").addEventListener("click", openLb);
+      document.getElementById("gallery-list").addEventListener("click", openLb);
+      lb.querySelector(".gal-lb-close").addEventListener("click", () => lb.classList.remove("active"));
+      lb.querySelector(".gal-lb-nav.prev").addEventListener("click", e => { e.stopPropagation(); showAt(currentIdx - 1); });
+      lb.querySelector(".gal-lb-nav.next").addEventListener("click", e => { e.stopPropagation(); showAt(currentIdx + 1); });
+      lb.addEventListener("click", e => { if (e.target === lb) lb.classList.remove("active"); });
+      document.addEventListener("keydown", e => {
+        if (!lb.classList.contains("active")) return;
+        if (e.key === "Escape") lb.classList.remove("active");
+        if (e.key === "ArrowLeft") showAt(currentIdx - 1);
+        if (e.key === "ArrowRight") showAt(currentIdx + 1);
+      });
+    });
+  </script>
 </body>
 
 </html>

@@ -1,25 +1,13 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/jpeg" href="images/societylogo.jpg">
-  <title>Committee</title>
+  <title>Executive Committee — Software Society, SUST</title>
   <link rel="stylesheet" href="style.css">
   <style>
-    .committee-header {
-      text-align: center;
-      margin: 6px 0 26px;
-    }
-
-    .committee-header .section-title {
-      font-size: 30px;
-      font-weight: 700;
-      color: var(--text);
-      margin: 0;
-    }
-
     .committee-panel {
       max-width: 1240px;
       margin: 0 auto;
@@ -74,6 +62,21 @@
       box-shadow: 0 0 0 2px var(--brand);
       margin-bottom: 14px !important;
       cursor: zoom-in;
+    }
+
+    #committee-list .card.profile-card .avatar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--brand-tint);
+      color: var(--brand);
+      cursor: default;
+    }
+
+    #committee-list .card.profile-card .avatar svg {
+      width: 78px;
+      height: 78px;
+      opacity: 0.65;
     }
 
     #committee-list .card.profile-card h3 {
@@ -139,10 +142,12 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(10, 14, 20, 0.88);
+      background: rgba(10, 14, 20, 0.9);
       z-index: 1000;
       align-items: center;
       justify-content: center;
+      flex-direction: column;
+      gap: 12px;
       cursor: zoom-out;
       padding: 30px;
     }
@@ -153,9 +158,39 @@
 
     .photo-lightbox img {
       max-width: 90vw;
-      max-height: 90vh;
+      max-height: 82vh;
       border-radius: 14px;
       box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      cursor: default;
+    }
+
+    .photo-lightbox-cap {
+      color: #e2e8f0;
+      font-size: 14px;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    .photo-lightbox-close {
+      position: fixed;
+      top: 16px;
+      right: 20px;
+      width: 40px;
+      height: 40px;
+      margin: 0;
+      padding: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      font-size: 22px;
+      box-shadow: none;
+    }
+
+    .photo-lightbox-close:hover {
+      background: rgba(255, 255, 255, 0.28);
+      transform: none;
+      filter: none;
     }
   </style>
 </head>
@@ -180,9 +215,10 @@
     <a href="committee.html">About</a>
     <a href="contact.html">Contact</a>
   </nav>
-  <div class="container">
-    <div class="committee-header">
+  <div class="container wide">
+    <div class="page-head">
       <p class="section-title">Executive Committee</p>
+      <p class="sub">Leadership teams and founding history of Software Society, SUST</p>
     </div>
     <div class="committee-panel">
       <div id="committee-list"></div>
@@ -204,33 +240,6 @@
       </div>
     </div>
   </div>
-  <script src="script.js"></script>
-  <script>
-    document.addEventListener("DOMContentLoaded", () => {
-      const lightbox = document.createElement("div");
-      lightbox.className = "photo-lightbox";
-      lightbox.innerHTML = '<img alt="Committee member photo">';
-      document.body.appendChild(lightbox);
-      const lightboxImg = lightbox.querySelector("img");
-
-      document.getElementById("committee-list").addEventListener("click", e => {
-        const img = e.target.closest(".profile-card img");
-        if (!img) return;
-        lightboxImg.src = img.src;
-        lightbox.classList.add("active");
-      });
-
-      document.querySelector(".ec1-section").addEventListener("click", e => {
-        const img = e.target.closest("img");
-        if (!img) return;
-        lightboxImg.src = img.src;
-        lightbox.classList.add("active");
-      });
-
-      lightbox.addEventListener("click", () => lightbox.classList.remove("active"));
-      document.addEventListener("keydown", e => { if (e.key === "Escape") lightbox.classList.remove("active"); });
-    });
-  </script>
   <footer class="info-footer">
     <div class="info-footer-grid">
       <div class="info-footer-col">
@@ -257,6 +266,37 @@
       </div>
     </div>
   </footer>
+  <script src="script.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const lightbox = document.createElement("div");
+      lightbox.className = "photo-lightbox";
+      lightbox.innerHTML = '<button type="button" class="photo-lightbox-close" aria-label="Close">×</button><img alt="Committee member photo"><p class="photo-lightbox-cap"></p>';
+      document.body.appendChild(lightbox);
+      const lightboxImg = lightbox.querySelector("img");
+      const lightboxCap = lightbox.querySelector(".photo-lightbox-cap");
+
+      function showPhoto(img) {
+        lightboxImg.src = img.src;
+        lightboxCap.textContent = img.alt || "";
+        lightbox.classList.add("active");
+      }
+
+      document.getElementById("committee-list").addEventListener("click", e => {
+        const img = e.target.closest(".profile-card img");
+        if (img) showPhoto(img);
+      });
+
+      document.querySelector(".ec1-section").addEventListener("click", e => {
+        const img = e.target.closest("img");
+        if (img) showPhoto(img);
+      });
+
+      lightbox.querySelector(".photo-lightbox-close").addEventListener("click", () => lightbox.classList.remove("active"));
+      lightbox.addEventListener("click", e => { if (e.target === lightbox) lightbox.classList.remove("active"); });
+      document.addEventListener("keydown", e => { if (e.key === "Escape") lightbox.classList.remove("active"); });
+    });
+  </script>
 </body>
 
 </html>

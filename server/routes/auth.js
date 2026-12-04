@@ -62,15 +62,20 @@ router.post("/logout", (req, res) => {
   res.json({ ok: true });
 });
 
-router.get("/me", requireAuth, (req, res) => {
-  res.json({
-    user: {
-      id: req.admin.id,
-      username: req.admin.username,
-      full_name: req.admin.full_name,
-      role: req.admin.role
+router.get("/me", requireAuth, async (req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      "SELECT id, username, full_name, role FROM admins WHERE id = ? LIMIT 1",
+      [req.admin.id]
+    );
+    const admin = rows[0];
+    if (!admin) {
+      return res.status(401).json({ error: "Session is no longer valid." });
     }
-  });
+    res.json({ user: admin });
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.post("/change-password", requireAuth, async (req, res, next) => {

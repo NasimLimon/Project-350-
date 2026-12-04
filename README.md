@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Software Society, SUST — Full-Stack Web Application
 
 Full-stack web application for **Software Society, SUST** built with **HTML/CSS/JavaScript**, **Node.js**, **Express.js**, and **MySQL**.
@@ -74,13 +73,10 @@ Full-stack web application for **Software Society, SUST** built with **HTML/CSS/
 
 - `GET /api/health` — Server and MySQL status check
 - `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/change-password`
-- `GET /api/home` — Home page latest notice, featured event, and stats
+- `GET /api/home` — Home page latest notice, featured event, recent achievements, featured photos, and stats
 - `GET/POST/PUT/DELETE /api/content` — Notices, Events, Jobs
-- `GET/POST/DELETE /api/resources` & `GET /api/resources/:id/download`
-- `GET /api/gallery`, `GET /api/gallery/photos`, `POST/DELETE /api/gallery/albums`, `POST/DELETE /api/gallery/photos`
+- `GET/POST/PUT/DELETE /api/resources` & `GET /api/resources/:id/download`
+- `GET /api/gallery`, `GET /api/gallery/photos`, `POST/PUT/DELETE /api/gallery/albums`, `POST/DELETE /api/gallery/photos`, `PATCH /api/gallery/photos/:id/feature`
 - `GET/POST/PUT/DELETE /api/achievements`
 - `GET/POST/PUT/DELETE /api/committee`
 - `POST /api/contact`, `GET /api/contact`, `PATCH /api/contact/:id/read`, `DELETE /api/contact/:id`
-=======
-# Project-350-
->>>>>>> 825a1757e4b8c41b037548c70ead3846fa21e8ed

@@ -7,9 +7,26 @@ const {
   saveMediaAsset,
   deleteUploadedMediaAsset
 } = require("../db/media");
-const { parsePositiveId } = require("../utils/validate");
+const { parsePositiveId, isValidEmail } = require("../utils/validate");
 
 const router = express.Router();
+
+function validateCommitteePayload(body, fallbackTerm = "6th Executive Committee") {
+  const term = String(body.term || fallbackTerm).trim();
+  const name = String(body.name || "").trim();
+  const role = String(body.role || "").trim();
+  const note = String(body.note || "").trim();
+  const email = String(body.email || "").trim();
+
+  if (!name || !role) return { error: "Member name and role are required." };
+  if (term.length > 100 || name.length > 180 || role.length > 120 || note.length > 180) {
+    return { error: "One or more fields exceed maximum allowed length." };
+  }
+  if (email && !isValidEmail(email)) {
+    return { error: "Please enter a valid email address." };
+  }
+  return { data: { term, name, role, note, email } };
+}
 
 function mapRow(m) {
   return {
@@ -36,15 +53,9 @@ router.get("/", async (_req, res, next) => {
 
 router.post("/", requireAuth, uploadCommittee.single("photo"), async (req, res, next) => {
   try {
-    const term = String(req.body.term || "6th Executive Committee").trim();
-    const name = String(req.body.name || "").trim();
-    const role = String(req.body.role || "").trim();
-    const note = String(req.body.note || "").trim();
-    const email = String(req.body.email || "").trim();
-
-    if (!name || !role) {
-      return res.status(400).json({ error: "Member name and role are required." });
-    }
+    const validated = validateCommitteePayload(req.body);
+    if (validated.error) return res.status(400).json({ error: validated.error });
+    const { term, name, role, note, email } = validated.data;
 
     const photo = req.file ? createUploadedImagePath("committee", req.file.mimetype) : "";
     const conn = await pool.getConnection();
@@ -83,19 +94,16 @@ router.put("/:id", requireAuth, uploadCommittee.single("photo"), async (req, res
       return res.status(404).json({ error: "Committee member not found." });
     }
 
-    const term = String(req.body.term || existing[0].term).trim();
-    const name = String(req.body.name || "").trim();
-    const role = String(req.body.role || "").trim();
-    const note = String(req.body.note || "").trim();
-    const email = String(req.body.email || "").trim();
+    const validated = validateCommitteePayload(req.body, existing[0].term);
+    if (validated.error) return res.status(400).json({ error: validated.error });
+    const { term, name, role, note, email } = validated.data;
 
-    if (!name || !role) {
-      return res.status(400).json({ error: "Member name and role are required." });
-    }
-
+    const shouldRemovePhoto = !req.file && req.body.removePhoto === "true";
     let photo = existing[0].photo_path;
     if (req.file) {
       photo = createUploadedImagePath("committee", req.file.mimetype);
+    } else if (shouldRemovePhoto) {
+      photo = "";
     }
 
     const conn = await pool.getConnection();
@@ -110,7 +118,7 @@ router.put("/:id", requireAuth, uploadCommittee.single("photo"), async (req, res
          WHERE id = ?`,
         [term, name, role, note, email, photo, id]
       );
-      if (req.file) {
+      if (req.file || shouldRemovePhoto) {
         await deleteUploadedMediaAsset(conn, existing[0].photo_path);
       }
       await conn.commit();
@@ -120,7 +128,7 @@ router.put("/:id", requireAuth, uploadCommittee.single("photo"), async (req, res
     } finally {
       conn.release();
     }
-    if (req.file) removeUploadedFile(existing[0].photo_path);
+    if (req.file || shouldRemovePhoto) removeUploadedFile(existing[0].photo_path);
 
     const [rows] = await pool.query("SELECT * FROM committee_members WHERE id = ?", [id]);
     res.json(mapRow(rows[0]));

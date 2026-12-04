@@ -102,6 +102,9 @@ app.use("/api", (_req, res) => {
   res.status(404).json({ error: "API endpoint not found." });
 });
 
+app.use("/uploads/resources", (_req, res) => {
+  res.status(403).json({ error: "Direct access is disabled. Use /api/resources/:id/download." });
+});
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 app.use(express.static(path.join(__dirname, "../public")));
 

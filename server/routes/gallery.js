@@ -19,6 +19,41 @@ function slugify(text) {
     .slice(0, 80) || "album-" + Date.now();
 }
 
+function mapAlbumRow(a, photos = []) {
+  return {
+    id: String(a.id),
+    slug: a.slug,
+    title: a.title,
+    year: a.year_label,
+    sortYear: a.sort_year,
+    tagline: a.tagline,
+    desc: a.description || "",
+    venue: a.venue,
+    photos
+  };
+}
+
+function validateAlbumPayload(body) {
+  const title = String(body.title || "").trim();
+  if (!title) return { error: "Album title is required." };
+  if (title.length > 255) return { error: "Album title must be 255 characters or fewer." };
+
+  const yearLabel = String(body.year || "").trim();
+  if (yearLabel.length > 30) return { error: "Year label must be 30 characters or fewer." };
+
+  const sortYear = parseInt(body.sortYear, 10) || parseInt(yearLabel, 10) || new Date().getFullYear();
+  const tagline = String(body.tagline || "").trim();
+  if (tagline.length > 255) return { error: "Tagline must be 255 characters or fewer." };
+
+  const description = String(body.desc || "").trim();
+  if (description.length > 10000) return { error: "Description is too long." };
+
+  const venue = String(body.venue || "IICT, SUST").trim();
+  if (venue.length > 180) return { error: "Venue must be 180 characters or fewer." };
+
+  return { data: { title, yearLabel, sortYear, tagline, description, venue } };
+}
+
 router.get("/", async (_req, res, next) => {
   try {
     const [albums] = await pool.query(
@@ -49,17 +84,7 @@ router.get("/", async (_req, res, next) => {
       }
     }
 
-    const mappedAlbums = albums.map((a) => ({
-      id: String(a.id),
-      slug: a.slug,
-      title: a.title,
-      year: a.year_label,
-      sortYear: a.sort_year,
-      tagline: a.tagline,
-      desc: a.description || "",
-      venue: a.venue,
-      photos: photosByAlbum.get(a.id) || []
-    }));
+    const mappedAlbums = albums.map((a) => mapAlbumRow(a, photosByAlbum.get(a.id) || []));
 
     res.json({ albums: mappedAlbums, standalone });
   } catch (err) {
@@ -67,14 +92,29 @@ router.get("/", async (_req, res, next) => {
   }
 });
 
-router.get("/photos", async (_req, res, next) => {
+router.get("/photos", async (req, res, next) => {
   try {
-    const [rows] = await pool.query(
+    const rawAlbum = String(req.query.album_id || "").trim();
+    const where = [];
+    const params = [];
+
+    if (rawAlbum === "standalone") {
+      where.push("p.album_id IS NULL");
+    } else if (rawAlbum) {
+      const albumId = parsePositiveId(rawAlbum);
+      if (!albumId) return res.status(400).json({ error: "Invalid album ID filter." });
+      where.push("p.album_id = ?");
+      params.push(albumId);
+    }
+
+    const sql =
       `SELECT p.*, a.title AS album_title
        FROM gallery_photos p
-       LEFT JOIN gallery_albums a ON a.id = p.album_id
-       ORDER BY p.id DESC`
-    );
+       LEFT JOIN gallery_albums a ON a.id = p.album_id` +
+      (where.length ? " WHERE " + where.join(" AND ") : "") +
+      " ORDER BY p.id DESC";
+
+    const [rows] = await pool.query(sql, params);
     res.json(
       rows.map((p) => ({
         id: String(p.id),
@@ -83,7 +123,8 @@ router.get("/photos", async (_req, res, next) => {
         title: p.title,
         category: p.category,
         batch: p.batch,
-        src: p.image_path
+        src: p.image_path,
+        is_featured: Boolean(p.is_featured)
       }))
     );
   } catch (err) {
@@ -93,33 +134,42 @@ router.get("/photos", async (_req, res, next) => {
 
 router.post("/albums", requireAuth, async (req, res, next) => {
   try {
-    const title = String(req.body.title || "").trim();
-    if (!title) return res.status(400).json({ error: "Album title is required." });
-
-    const yearLabel = String(req.body.year || "").trim();
-    const sortYear = parseInt(req.body.sortYear, 10) || parseInt(yearLabel, 10) || new Date().getFullYear();
-    const tagline = String(req.body.tagline || "").trim();
-    const description = String(req.body.desc || "").trim();
-    const venue = String(req.body.venue || "IICT, SUST").trim();
-    const slug = slugify(req.body.slug || title) + "-" + Date.now().toString(36).slice(-4);
+    const validated = validateAlbumPayload(req.body);
+    if (validated.error) return res.status(400).json({ error: validated.error });
+    const d = validated.data;
+    const slug = slugify(req.body.slug || d.title) + "-" + Date.now().toString(36).slice(-4);
 
     const [result] = await pool.query(
       `INSERT INTO gallery_albums (slug, title, year_label, sort_year, tagline, description, venue)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [slug, title, yearLabel, sortYear, tagline, description, venue]
+      [slug, d.title, d.yearLabel, d.sortYear, d.tagline, d.description, d.venue]
     );
     const [rows] = await pool.query("SELECT * FROM gallery_albums WHERE id = ?", [result.insertId]);
-    res.status(201).json({
-      id: String(rows[0].id),
-      slug: rows[0].slug,
-      title: rows[0].title,
-      year: rows[0].year_label,
-      sortYear: rows[0].sort_year,
-      tagline: rows[0].tagline,
-      desc: rows[0].description || "",
-      venue: rows[0].venue,
-      photos: []
-    });
+    res.status(201).json(mapAlbumRow(rows[0], []));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put("/albums/:id", requireAuth, async (req, res, next) => {
+  try {
+    const id = parsePositiveId(req.params.id);
+    if (!id) return res.status(400).json({ error: "Invalid album ID." });
+    const [existing] = await pool.query("SELECT * FROM gallery_albums WHERE id = ? LIMIT 1", [id]);
+    if (!existing[0]) return res.status(404).json({ error: "Album not found." });
+
+    const validated = validateAlbumPayload(req.body);
+    if (validated.error) return res.status(400).json({ error: validated.error });
+    const d = validated.data;
+
+    await pool.query(
+      `UPDATE gallery_albums
+       SET title = ?, year_label = ?, sort_year = ?, tagline = ?, description = ?, venue = ?
+       WHERE id = ?`,
+      [d.title, d.yearLabel, d.sortYear, d.tagline, d.description, d.venue, id]
+    );
+    const [rows] = await pool.query("SELECT * FROM gallery_albums WHERE id = ?", [id]);
+    res.json(mapAlbumRow(rows[0], []));
   } catch (err) {
     next(err);
   }
@@ -151,6 +201,9 @@ router.post("/photos", requireAuth, uploadGallery.single("image"), async (req, r
     if (!title || !req.file) {
       return res.status(400).json({ error: "Image title and file are required." });
     }
+    if (title.length > 255 || category.length > 80 || batch.length > 40) {
+      return res.status(400).json({ error: "Photo metadata exceeds maximum allowed length." });
+    }
     if (albumId) {
       const [albRows] = await pool.query("SELECT id FROM gallery_albums WHERE id = ? LIMIT 1", [albumId]);
       if (!albRows[0]) return res.status(400).json({ error: "Selected album does not exist." });
@@ -181,8 +234,28 @@ router.post("/photos", requireAuth, uploadGallery.single("image"), async (req, r
       title,
       category,
       batch,
-      src: imagePath
+      src: imagePath,
+      is_featured: false
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch("/photos/:id/feature", requireAuth, async (req, res, next) => {
+  try {
+    const id = parsePositiveId(req.params.id);
+    if (!id) return res.status(400).json({ error: "Invalid photo ID." });
+    const [rows] = await pool.query("SELECT id, is_featured FROM gallery_photos WHERE id = ? LIMIT 1", [id]);
+    if (!rows[0]) return res.status(404).json({ error: "Photo not found." });
+
+    const nextFeatured =
+      typeof req.body.is_featured === "boolean"
+        ? (req.body.is_featured ? 1 : 0)
+        : (rows[0].is_featured ? 0 : 1);
+
+    await pool.query("UPDATE gallery_photos SET is_featured = ? WHERE id = ?", [nextFeatured, id]);
+    res.json({ ok: true, is_featured: Boolean(nextFeatured) });
   } catch (err) {
     next(err);
   }
