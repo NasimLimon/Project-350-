@@ -10,7 +10,7 @@
     "start": "node server/server.js",
     "dev": "node --watch server/server.js",
     "db:init": "node server/db/init.js",
-    "db:seed": "node server/db/seed.js",
+    "db:seed": "node server/routes/seed.js",
     "db:import-images": "node server/db/import-images.js",
     "setup": "npm run db:seed && npm run db:import-images"
   },
