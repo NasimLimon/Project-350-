@@ -1,5 +1,6 @@
+const path = require("path");
 const mysql = require("mysql2/promise");
-require("dotenv").config();
+require("dotenv").config({ path: path.join(__dirname, "../../.env") });
 
 const DB_NAME = process.env.DB_NAME || "swe_society";
 
@@ -40,6 +41,7 @@ async function createRootConnection() {
     password: baseConfig.password,
     multipleStatements: true,
     connectTimeout: 10000,
+    allowPublicKeyRetrieval: baseConfig.allowPublicKeyRetrieval,
     charset: "utf8mb4",
     ...(sslConfig ? { ssl: sslConfig } : {})
   });

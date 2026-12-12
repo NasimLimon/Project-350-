@@ -82,8 +82,8 @@ router.post("/change-password", requireAuth, async (req, res, next) => {
   try {
     const currentPassword = String(req.body.currentPassword || "");
     const newPassword = String(req.body.newPassword || "");
-    if (!currentPassword || newPassword.length < 6) {
-      return res.status(400).json({ error: "Current password and a new password (min 6 chars) are required." });
+    if (!currentPassword || newPassword.length < 6 || newPassword.length > 128) {
+      return res.status(400).json({ error: "Current password and a new password (6–128 chars) are required." });
     }
 
     const [rows] = await pool.query("SELECT id, password_hash FROM admins WHERE id = ? LIMIT 1", [req.admin.id]);

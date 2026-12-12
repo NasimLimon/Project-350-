@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS `content_items` (
   `venue` VARCHAR(180) DEFAULT NULL,
   `company` VARCHAR(180) DEFAULT NULL,
   `external_link` VARCHAR(500) DEFAULT NULL,
+  `image_path` VARCHAR(500) DEFAULT NULL,
   `status` ENUM('Published', 'Draft') NOT NULL DEFAULT 'Published',
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -45,6 +46,17 @@ CREATE TABLE IF NOT EXISTS `resources` (
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_resources_cat_batch` (`category`, `batch`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `resource_chunks` (
+  `resource_id` INT UNSIGNED NOT NULL,
+  `chunk_index` INT UNSIGNED NOT NULL,
+  `chunk_size` INT UNSIGNED NOT NULL,
+  `content` MEDIUMBLOB NOT NULL,
+  PRIMARY KEY (`resource_id`, `chunk_index`),
+  CONSTRAINT `fk_resource_chunks_resource`
+    FOREIGN KEY (`resource_id`) REFERENCES `resources` (`id`)
+    ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `gallery_albums` (

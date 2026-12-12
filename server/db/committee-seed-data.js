@@ -1,6 +1,150 @@
 // Initial records for an empty database. Runtime committee data is managed in MySQL.
 module.exports = [
   {
+    "id": "static-ec7-01",
+    "term": "7th Executive Committee",
+    "name": "Dr. Mohammad Reza Selim",
+    "role": "President",
+    "note": "",
+    "email": "selim@sust.edu",
+    "photo": "images/committee/7th-president.jpg"
+  },
+  {
+    "id": "static-ec7-02",
+    "term": "7th Executive Committee",
+    "name": "Fazle Rabbi Rakib",
+    "role": "Treasurer",
+    "note": "",
+    "email": "rakib-iict@sust.edu",
+    "photo": "images/committee/7th-treasurer.jpg"
+  },
+  {
+    "id": "static-ec7-03",
+    "term": "7th Executive Committee",
+    "name": "Mohaiminul Islam Nirob",
+    "role": "Vice President",
+    "note": "",
+    "email": "2021831049@student.sust.edu",
+    "photo": "images/committee/7th-vice-president.jpg"
+  },
+  {
+    "id": "static-ec7-04",
+    "term": "7th Executive Committee",
+    "name": "Kawsar Ahmmed Hridoy",
+    "role": "General Secretary",
+    "note": "",
+    "email": "kawsarhridoy0146@gmail.com",
+    "photo": "images/committee/7th-general-secretary.jpg"
+  },
+  {
+    "id": "static-ec7-05",
+    "term": "7th Executive Committee",
+    "name": "Hasin Ishrak",
+    "role": "Assistant General Secretary",
+    "note": "",
+    "email": "2022831046@student.sust.edu",
+    "photo": "images/committee/7th-asst-general-secretary.jpg"
+  },
+  {
+    "id": "static-ec7-06",
+    "term": "7th Executive Committee",
+    "name": "Ashraful Alam",
+    "role": "Organizing Secretary",
+    "note": "",
+    "email": "2022831006@student.sust.edu",
+    "photo": "images/committee/7th-organizing-secretary.jpg"
+  },
+  {
+    "id": "static-ec7-07",
+    "term": "7th Executive Committee",
+    "name": "Md. Saiduzzaman Sajeeb",
+    "role": "Publication Secretary",
+    "note": "",
+    "email": "2022831008@student.sust.edu",
+    "photo": "images/committee/7th-publication-secretary.jpg"
+  },
+  {
+    "id": "static-ec7-08",
+    "term": "7th Executive Committee",
+    "name": "Tareq Monowar",
+    "role": "Sports Secretary",
+    "note": "",
+    "email": "tareq31072003@gmail.com",
+    "photo": "images/committee/7th-sports-secretary.jpg"
+  },
+  {
+    "id": "static-ec7-09",
+    "term": "7th Executive Committee",
+    "name": "Md. Mosharof Hossain",
+    "role": "Assistant Organizing Secretary",
+    "note": "",
+    "email": "mdmosharofhossain996@gmail.com",
+    "photo": "images/committee/7th-asst-organizing-secretary.jpg"
+  },
+  {
+    "id": "static-ec7-10",
+    "term": "7th Executive Committee",
+    "name": "Joydip Majumdar Borno",
+    "role": "Assistant Publication Secretary",
+    "note": "",
+    "email": "joydipmajumdarborno@gmail.com",
+    "photo": "images/committee/7th-asst-publication-secretary.jpg"
+  },
+  {
+    "id": "static-ec7-11",
+    "term": "7th Executive Committee",
+    "name": "Md. Fardin Islam",
+    "role": "Assistant Sports Secretary",
+    "note": "",
+    "email": "mdfardinislamrijby@gmail.com",
+    "photo": "images/committee/7th-asst-sports-secretary.jpg"
+  },
+  {
+    "id": "static-ec7-12",
+    "term": "7th Executive Committee",
+    "name": "Snaha Das Bonosree",
+    "role": "Executive Member",
+    "note": "’21 Batch",
+    "email": "2021831008@sust.student.edu",
+    "photo": "images/committee/7th-member-snaha.jpg"
+  },
+  {
+    "id": "static-ec7-13",
+    "term": "7th Executive Committee",
+    "name": "Md. Sabuj Mahud",
+    "role": "Executive Member",
+    "note": "’21 Batch",
+    "email": "2021831044@sust.student.edu",
+    "photo": "images/committee/7th-member-sabuj.jpg"
+  },
+  {
+    "id": "static-ec7-14",
+    "term": "7th Executive Committee",
+    "name": "Promit Pallab Sarkar",
+    "role": "Executive Member",
+    "note": "’22 Batch",
+    "email": "2022831011@student.sust.edu",
+    "photo": "images/committee/7th-member-promit.jpg"
+  },
+  {
+    "id": "static-ec7-15",
+    "term": "7th Executive Committee",
+    "name": "Ankit Chowdhury",
+    "role": "Executive Member",
+    "note": "’23 Batch",
+    "email": "2023831037@student.sust.edu",
+    "photo": "images/committee/7th-member-ankit.jpg"
+  },
+  {
+    "id": "static-ec7-16",
+    "term": "7th Executive Committee",
+    "name": "Abu Ahosun Anonno",
+    "role": "Executive Member",
+    "note": "’24 Batch",
+    "email": "abuahosunannonno@gmail.com",
+    "photo": "images/committee/7th-member-anonno.jpg"
+  },
+  {
     "id": "static-ec6-01",
     "term": "6th Executive Committee",
     "name": "Mohammad Abdullah Al Mumin",

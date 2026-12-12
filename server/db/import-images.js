@@ -6,11 +6,14 @@ const { pool } = require("../config/db");
 const { initDatabase } = require("./init");
 const { imageMimeType, saveMediaAsset } = require("./media");
 
-function collectImageFiles(directory) {
+function collectImageFiles(directory, excludedDirNames = new Set()) {
   if (!fs.existsSync(directory)) return [];
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.isDirectory()) {
+      if (excludedDirNames.has(entry.name)) return [];
+      return collectImageFiles(path.join(directory, entry.name));
+    }
     const fullPath = path.join(directory, entry.name);
-    if (entry.isDirectory()) return collectImageFiles(fullPath);
     return imageMimeType(entry.name) ? [fullPath] : [];
   });
 }
@@ -20,14 +23,14 @@ async function importImages() {
 
   const projectRoot = path.join(__dirname, "../..");
   const roots = [
-    { directory: path.join(projectRoot, "public", "images"), prefix: "images" },
-    { directory: path.join(projectRoot, "uploads"), prefix: "uploads" }
+    { directory: path.join(projectRoot, "public", "images"), prefix: "images", exclude: new Set() },
+    { directory: path.join(projectRoot, "uploads"), prefix: "uploads", exclude: new Set(["resources"]) }
   ];
   let imported = 0;
   let totalBytes = 0;
 
   for (const root of roots) {
-    const files = collectImageFiles(root.directory).sort();
+    const files = collectImageFiles(root.directory, root.exclude).sort();
     for (const filePath of files) {
       const relativePath = path.relative(root.directory, filePath).split(path.sep).join("/");
       const assetPath = `${root.prefix}/${relativePath}`;

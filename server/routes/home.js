@@ -1,50 +1,25 @@
 const express = require("express");
 const { pool } = require("../config/db");
+const { mapContentRow, mapAchievementRow } = require("../utils/mappers");
 
 const router = express.Router();
 
-function mapContentRow(r) {
-  return {
-    id: String(r.id),
-    type: r.type,
-    title: r.title,
-    desc: r.description || "",
-    date: r.event_date,
-    time: r.start_time || "",
-    duration: r.duration_hours != null ? String(Number(r.duration_hours)) : "",
-    venue: r.venue || "",
-    company: r.company || "",
-    link: r.external_link || "",
-    status: r.status
-  };
+function getTzOffset() {
+  const raw = String(process.env.APP_TIMEZONE_OFFSET || "+06:00").trim();
+  return /^[+-](?:[01]\d|2[0-3]):[0-5]\d$/.test(raw) ? raw : "+06:00";
 }
 
-function parseTags(raw) {
-  if (Array.isArray(raw)) return raw;
-  if (typeof raw === "string") {
-    try {
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return raw.split(",").map((t) => t.trim()).filter(Boolean);
-    }
+function eventStartMs(e, tzOffset) {
+  const time = e.time || "00:00";
+  return new Date(`${e.date}T${time}:00${tzOffset}`).getTime();
+}
+
+function eventEndMs(e, tzOffset) {
+  const start = eventStartMs(e, tzOffset);
+  if (e.time) {
+    return start + (parseFloat(e.duration) || 2) * 3600000;
   }
-  return [];
-}
-
-function mapAchievementRow(a) {
-  return {
-    id: String(a.id),
-    name: a.name,
-    title: a.title,
-    desc: a.description || "",
-    date: a.achieved_date || "",
-    venue: a.venue || "",
-    rank: a.rank_label || "",
-    teams: a.teams_count || "",
-    tags: parseTags(a.tags_json),
-    photo: a.photo_path || ""
-  };
+  return new Date(`${e.date}T23:59:59${tzOffset}`).getTime();
 }
 
 router.get("/", async (_req, res, next) => {
@@ -59,7 +34,7 @@ router.get("/", async (_req, res, next) => {
     const [events] = await pool.query(
       `SELECT * FROM content_items
        WHERE type = 'Event' AND status = 'Published'
-       ORDER BY event_date ASC, id DESC`
+       ORDER BY event_date ASC, COALESCE(start_time, '00:00') ASC, id DESC`
     );
 
     const [[achStats]] = await pool.query("SELECT COUNT(*) AS count FROM achievements");
@@ -83,21 +58,21 @@ router.get("/", async (_req, res, next) => {
     );
 
     const now = Date.now();
+    const tzOffset = getTzOffset();
     const mappedEvents = events.map(mapContentRow);
-    const upcoming = mappedEvents.filter((e) => {
-      const start = new Date(`${e.date}T${e.time || "00:00"}`);
-      const end = e.time
-        ? new Date(start.getTime() + (parseFloat(e.duration) || 2) * 3600000)
-        : new Date(`${e.date}T23:59:59`);
-      return Number.isFinite(end.getTime()) && now < end.getTime();
-    });
+    const upcoming = mappedEvents
+      .filter((e) => {
+        const endMs = eventEndMs(e, tzOffset);
+        return Number.isFinite(endMs) && now < endMs;
+      })
+      .sort((a, b) => eventStartMs(a, tzOffset) - eventStartMs(b, tzOffset));
 
     let featuredEvent = upcoming[0] || null;
     if (!featuredEvent && mappedEvents.length) {
       const [latestPast] = await pool.query(
         `SELECT * FROM content_items
          WHERE type = 'Event' AND status = 'Published'
-         ORDER BY event_date DESC, id DESC
+         ORDER BY event_date DESC, COALESCE(start_time, '00:00') DESC, id DESC
          LIMIT 1`
       );
       featuredEvent = latestPast[0] ? mapContentRow(latestPast[0]) : null;

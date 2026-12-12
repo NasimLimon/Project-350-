@@ -231,7 +231,7 @@ function bindPhotoPreview(inputId, previewId) {
 
 /* ---------- nav active link ---------- */
 function highlightNav() {
-  const seg = location.pathname.split("/").pop() || "index.html";
+  const seg = location.pathname.replace(/\/+$/, "").split("/").pop() || "index.html";
   const page = seg.includes(".") ? seg : seg + ".html";
   document.querySelectorAll("header a, .navbar a").forEach(a => {
     if (a.getAttribute("href") === page) a.classList.add("active");
@@ -247,7 +247,8 @@ const AVATAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const _cache = {
   content: [],
   achievements: [],
-  events: []
+  events: [],
+  resources: []
 };
 
 function rankLabel(r) { return /^\d+$/.test(r) ? "Rank " + r : r; }
@@ -525,15 +526,7 @@ async function renderEvents() {
   if (!el) return;
   el.innerHTML = '<p class="dark-empty">Loading events...</p>';
   try {
-    let items = await api("/api/content?type=Event");
-    if (Array.isArray(window.SS_EVENTS)) {
-      const staticEvents = window.SS_EVENTS.filter(i => i.status === "Published");
-      const titles = new Set(staticEvents.map(i => i.title));
-      items = [
-        ...staticEvents,
-        ...items.filter(i => !titles.has(i.title))
-      ];
-    }
+    const items = await api("/api/content?type=Event");
     _cache.events = items;
     _cache.content = items;
     drawEventsFromCache();
@@ -570,16 +563,7 @@ async function renderCardList(containerId, type, cardFn) {
   if (!el) return;
   el.innerHTML = `<p class="dark-empty">Loading ${type.toLowerCase()}s...</p>`;
   try {
-    let items = await api(`/api/content?type=${encodeURIComponent(type)}`);
-    if (type === "Notice" && Array.isArray(window.SS_CONTENT)) {
-      const staticNotices = window.SS_CONTENT.filter(i => i.type === "Notice" && i.status === "Published");
-      const apiIds = new Set(items.map(i => String(i.id)));
-      const staticTitles = new Set(staticNotices.map(i => i.title));
-      items = [
-        ...staticNotices,
-        ...items.filter(i => !apiIds.has(String(i.id)) && !staticTitles.has(i.title))
-      ];
-    }
+    const items = await api(`/api/content?type=${encodeURIComponent(type)}`);
     _cache.content = items;
     el.innerHTML = items.length
       ? `<div class="ss-grid">${items.map(cardFn).join("")}</div>`
@@ -589,46 +573,289 @@ async function renderCardList(containerId, type, cardFn) {
   }
 }
 
+function formatBatchLabel(b) {
+  const s = String(b || "").trim();
+  if (!s) return "";
+  return /^(semester|level|l-\d)/i.test(s) ? s : "Batch " + s;
+}
+
+function getResourcePreviewKind(r) {
+  const name = String(r.fileName || "").toLowerCase();
+  const mime = String(r.mimeType || "").toLowerCase();
+  if (mime === "application/pdf" || name.endsWith(".pdf")) return "pdf";
+  if (mime.startsWith("image/") || /\.(jpg|jpeg|png|webp|gif)$/.test(name)) return "image";
+  if (mime.startsWith("video/") || /\.(mp4|webm)$/.test(name)) return "video";
+  if (mime === "text/html" || /\.html?$/.test(name)) return "html";
+  if (mime.startsWith("text/") || /\.(py|ipynb|txt|md|json|csv)$/.test(name)) return "text";
+  return "unsupported";
+}
+
+async function openResourceViewer(id) {
+  let r = _cache.resources.find(x => String(x.id) === String(id));
+  if (!r) {
+    try {
+      const all = await api("/api/resources");
+      _cache.resources = all;
+      r = all.find(x => String(x.id) === String(id));
+    } catch { return; }
+  }
+  if (!r || !r.viewUrl) return;
+
+  const kind = getResourcePreviewKind(r);
+  const sizeStr = fmtBytes(r.fileSize);
+  const chips = [formatBatchLabel(r.batch), r.fileName, sizeStr].filter(Boolean);
+  const canOpenTab = kind !== "unsupported";
+
+  let viewerHtml = "";
+  if (kind === "pdf") {
+    viewerHtml = `<iframe class="res-viewer-frame" src="${esc(r.viewUrl)}" title="${esc(r.title)}"></iframe>`;
+  } else if (kind === "image") {
+    viewerHtml = `<img class="res-viewer-img" src="${esc(r.viewUrl)}" alt="${esc(r.title)}">`;
+  } else if (kind === "video") {
+    viewerHtml = `<video class="res-viewer-video" controls preload="metadata" src="${esc(r.viewUrl)}"></video>`;
+  } else if (kind === "html") {
+    viewerHtml = `<iframe class="res-viewer-frame" sandbox="allow-scripts allow-forms" src="${esc(r.viewUrl)}" title="${esc(r.title)}"></iframe>`;
+  } else if (kind === "text") {
+    viewerHtml = `<pre class="res-viewer-code" id="res-viewer-code">Loading preview...</pre>`;
+  } else {
+    const ext = (r.fileName && r.fileName.includes(".")) ? r.fileName.split(".").pop().toUpperCase() : "FILE";
+    viewerHtml = `<div class="det-text">Preview is not supported directly in the browser for <strong>${esc(ext)}</strong> files. Use the <strong>Download</strong> button below to save and open this file on your device.</div>`;
+  }
+
+  openModal(`<div class="det-wrap single"><div>
+    <span class="pill-red">${esc((r.category || "RESOURCE").toUpperCase())}</span>
+    <h2 class="det-title">${esc(r.title)}</h2>
+    <div class="det-chips">${chips.map(c => `<span class="det-chip">${esc(c)}</span>`).join("")}</div>
+    <div class="res-viewer-wrap">${viewerHtml}</div>
+    <div class="res-viewer-actions">
+      ${canOpenTab ? `<a class="ss-btn ghost" href="${esc(r.viewUrl)}" target="_blank" rel="noopener">${ICONS.external}<span>Open in New Tab</span></a>` : ""}
+      ${r.file ? `<a class="ss-btn" href="${esc(r.file)}" download="${esc(r.fileName || r.title)}">${ICONS.download}<span>Download</span></a>` : ""}
+    </div>
+  </div></div>`);
+
+  if (kind === "text") {
+    const pre = document.getElementById("res-viewer-code");
+    try {
+      const res = await fetch(r.viewUrl, { credentials: "same-origin" });
+      if (!res.ok) throw new Error("Failed to load preview.");
+      const txt = await res.text();
+      if (pre) {
+        const limit = 300000;
+        pre.textContent = txt.length > limit
+          ? txt.slice(0, limit) + "\n\n... [Preview truncated. Download the file for full contents.]"
+          : txt;
+      }
+    } catch (err) {
+      if (pre) pre.textContent = err.message || "Could not load preview.";
+    }
+  }
+}
+
 /* ---------- resources ---------- */
+const RESOURCE_FOLDER_CATS = [
+  { key: "Books", label: "Books", cls: "cat-books" },
+  { key: "PYQs", label: "Questions (PYQs)", cls: "cat-pyq" },
+  { key: "Slides", label: "Slides", cls: "cat-slides" },
+  { key: "Lecture notes", label: "Lecture Notes", cls: "cat-lecture" }
+];
+const FOLDER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
+
+function renderResourceRow(r) {
+  const sizeStr = fmtBytes(r.fileSize);
+  return `
+  <div class="list-item">
+    <span>${esc(r.title)} <small>(${esc(r.category)}, ${esc(formatBatchLabel(r.batch))}${sizeStr ? " • " + sizeStr : ""})</small></span>
+    <div class="res-actions">
+      ${r.viewUrl ? `<button type="button" class="res-view-btn" data-view-resource="${esc(r.id)}">${ICONS.eye}<span>Open</span></button>` : ""}
+      ${r.file ? `<a href="${esc(r.file)}" download="${esc(r.fileName || r.title)}">${ICONS.download}<span>Download</span></a>` : '<a href="#" onclick="return false;" style="opacity:.5">No file</a>'}
+    </div>
+  </div>`;
+}
+
 async function renderResources() {
   const listEl = document.getElementById("resource-list");
   if (!listEl) return;
   const catSel = document.getElementById("filter-category");
   const batchSel = document.getElementById("filter-batch");
   const searchInp = document.getElementById("filter-search");
+  const countEl = document.getElementById("resource-count");
   listEl.innerHTML = '<p class="empty">Loading resources...</p>';
 
   try {
     const data = await api("/api/resources");
-    const CATS = [["Lecture notes", "Lecture Notes"], ["Books", "Books"], ["Slides", "Slides"], ["PYQs", "PYQs"]];
+    _cache.resources = data;
     const batches = [...new Set(data.map(r => r.batch))].sort();
-    catSel.innerHTML = '<option value="">All categories</option>' + CATS.map(c => `<option value="${c[0]}">${c[1]}</option>`).join("");
-    batchSel.innerHTML = '<option value="">All batches</option>' + batches.map(b => `<option value="${esc(b)}">Batch ${esc(b)}</option>`).join("");
+    catSel.innerHTML = '<option value="">All categories</option>' + RESOURCE_FOLDER_CATS.map(c => `<option value="${c.key}">${c.label}</option>`).join("");
+    batchSel.innerHTML = '<option value="">All semesters / batches</option>' + batches.map(b => `<option value="${esc(b)}">${esc(formatBatchLabel(b))}</option>`).join("");
+
+    const params = new URLSearchParams(location.search);
+    const initialBatch = params.get("semester") || "";
+    const initialCat = params.get("category") || "";
+    if (initialBatch && batches.includes(initialBatch)) batchSel.value = initialBatch;
+    if (initialCat && RESOURCE_FOLDER_CATS.some(c => c.key === initialCat)) catSel.value = initialCat;
+
+    function syncUrl() {
+      const next = new URLSearchParams();
+      if (batchSel.value) next.set("semester", batchSel.value);
+      if (catSel.value) next.set("category", catSel.value);
+      const qs = next.toString();
+      const target = location.pathname + (qs ? "?" + qs : "");
+      history.replaceState(null, "", target);
+    }
 
     function draw() {
+      syncUrl();
       const cat = catSel.value;
       const batch = batchSel.value;
       const query = searchInp ? searchInp.value.trim().toLowerCase() : "";
-      const filtered = data.filter(r =>
-        (!cat || r.category === cat) &&
-        (!batch || r.batch === batch) &&
-        (!query ||
-          r.title.toLowerCase().includes(query) ||
-          r.batch.toLowerCase().includes(query) ||
-          r.category.toLowerCase().includes(query) ||
-          (r.fileName || "").toLowerCase().includes(query))
-      );
-      listEl.innerHTML = filtered.length
-        ? filtered.map(r => {
-          const sizeStr = fmtBytes(r.fileSize);
-          return `
-          <div class="list-item">
-            <span>${esc(r.title)} <small>(${esc(r.category)}, batch ${esc(r.batch)}${sizeStr ? " • " + sizeStr : ""})</small></span>
-            ${r.file ? `<a href="${esc(r.file)}" download="${esc(r.fileName || r.title)}">${ICONS.download}<span>Download</span></a>` : '<a href="#" onclick="return false;" style="opacity:.5">No file</a>'}
+
+      // If searching or filtering by category across all semesters, show grouped file results
+      if (query || (cat && !batch)) {
+        const filtered = data.filter(r =>
+          (!cat || r.category === cat) &&
+          (!batch || r.batch === batch) &&
+          (!query ||
+            r.title.toLowerCase().includes(query) ||
+            r.batch.toLowerCase().includes(query) ||
+            r.category.toLowerCase().includes(query) ||
+            (r.fileName || "").toLowerCase().includes(query))
+        );
+        if (countEl) {
+          countEl.textContent = `Showing ${filtered.length} of ${data.length} resources`;
+        }
+        if (!filtered.length) {
+          listEl.innerHTML = '<p class="empty">No resources match this filter.</p>';
+          return;
+        }
+        const groups = new Map();
+        filtered.forEach(r => {
+          const catInfo = RESOURCE_FOLDER_CATS.find(c => c.key === r.category);
+          const groupKey = `${formatBatchLabel(r.batch)} — ${catInfo ? catInfo.label : r.category}`;
+          if (!groups.has(groupKey)) groups.set(groupKey, []);
+          groups.get(groupKey).push(r);
+        });
+        let html = "";
+        if (batch || cat) {
+          html += `<div class="res-breadcrumb">
+            <button type="button" class="res-crumb-btn" data-nav-reset="1">${ICONS.back}<span>All Semesters</span></button>
+            ${batch ? `<span class="res-crumb-sep">›</span><button type="button" class="res-crumb-btn" data-nav-batch="${esc(batch)}">${esc(formatBatchLabel(batch))}</button>` : ""}
+            ${cat ? `<span class="res-crumb-sep">›</span><span class="res-crumb-current">${esc(RESOURCE_FOLDER_CATS.find(c => c.key === cat)?.label || cat)}</span>` : ""}
           </div>`;
-        }).join("")
-        : '<p class="empty">No resources match this filter.</p>';
+        }
+        for (const [heading, items] of groups.entries()) {
+          html += `<p class="res-group-heading">${esc(heading)} (${items.length})</p>`;
+          html += items.map(renderResourceRow).join("");
+        }
+        listEl.innerHTML = html;
+        return;
+      }
+
+      // Level 1: No semester selected -> Show separate folder card for each semester
+      if (!batch) {
+        if (countEl) {
+          countEl.textContent = `${batches.length} semester folders • ${data.length} total resources`;
+        }
+        listEl.innerHTML = batches.length
+          ? `<div class="res-folder-grid">${batches.map(b => {
+              const items = data.filter(r => r.batch === b);
+              const breakdown = RESOURCE_FOLDER_CATS
+                .map(c => {
+                  const n = items.filter(r => r.category === c.key).length;
+                  return n ? `${n} ${c.key === "Lecture notes" ? "Notes" : c.key}` : "";
+                })
+                .filter(Boolean)
+                .join(" • ");
+              return `<button type="button" class="res-folder-card" data-open-batch="${esc(b)}">
+                <span class="res-folder-ico">${FOLDER_SVG}</span>
+                <span class="res-folder-meta">
+                  <strong>${esc(formatBatchLabel(b))}</strong>
+                  <small>${items.length} file${items.length === 1 ? "" : "s"}${breakdown ? " — " + esc(breakdown) : ""}</small>
+                </span>
+              </button>`;
+            }).join("")}</div>`
+          : '<p class="empty">No resources uploaded yet.</p>';
+        return;
+      }
+
+      // Level 2: Semester selected, no category selected -> Show 4 separate folders (Books, Questions, Slides, Lecture Notes)
+      const semItems = data.filter(r => r.batch === batch);
+      if (!cat) {
+        if (countEl) {
+          countEl.textContent = `${formatBatchLabel(batch)} • ${semItems.length} resource${semItems.length === 1 ? "" : "s"}`;
+        }
+        const breadcrumb = `<div class="res-breadcrumb">
+          <button type="button" class="res-crumb-btn" data-nav-reset="1">${ICONS.back}<span>All Semesters</span></button>
+          <span class="res-crumb-sep">›</span>
+          <span class="res-crumb-current">${esc(formatBatchLabel(batch))}</span>
+        </div>`;
+        const cards = RESOURCE_FOLDER_CATS.map(c => {
+          const count = semItems.filter(r => r.category === c.key).length;
+          return `<button type="button" class="res-folder-card ${c.cls}" data-open-cat="${esc(c.key)}"${count === 0 ? " disabled" : ""}>
+            <span class="res-folder-ico">${FOLDER_SVG}</span>
+            <span class="res-folder-meta">
+              <strong>${esc(c.label)}</strong>
+              <small>${count} file${count === 1 ? "" : "s"}</small>
+            </span>
+          </button>`;
+        }).join("");
+        listEl.innerHTML = `${breadcrumb}<div class="res-folder-grid">${cards}</div>`;
+        return;
+      }
+
+      // Level 3: Semester + Category selected -> Show files inside that specific folder
+      const folderItems = semItems.filter(r => r.category === cat);
+      const catMeta = RESOURCE_FOLDER_CATS.find(c => c.key === cat);
+      if (countEl) {
+        countEl.textContent = `${formatBatchLabel(batch)} › ${catMeta ? catMeta.label : cat} • ${folderItems.length} file${folderItems.length === 1 ? "" : "s"}`;
+      }
+      const breadcrumb = `<div class="res-breadcrumb">
+        <button type="button" class="res-crumb-btn" data-nav-reset="1">${ICONS.back}<span>All Semesters</span></button>
+        <span class="res-crumb-sep">›</span>
+        <button type="button" class="res-crumb-btn" data-nav-batch="${esc(batch)}">${esc(formatBatchLabel(batch))}</button>
+        <span class="res-crumb-sep">›</span>
+        <span class="res-crumb-current">${esc(catMeta ? catMeta.label : cat)}</span>
+      </div>`;
+      listEl.innerHTML = breadcrumb + (folderItems.length
+        ? folderItems.map(renderResourceRow).join("")
+        : '<p class="empty">No files in this category yet.</p>');
     }
+
+    listEl.addEventListener("click", e => {
+      const viewBtn = e.target.closest("[data-view-resource]");
+      if (viewBtn) { openResourceViewer(viewBtn.dataset.viewResource); return; }
+
+      const batchBtn = e.target.closest("[data-open-batch]");
+      if (batchBtn) {
+        batchSel.value = batchBtn.dataset.openBatch;
+        catSel.value = "";
+        draw();
+        return;
+      }
+
+      const catBtn = e.target.closest("[data-open-cat]");
+      if (catBtn) {
+        catSel.value = catBtn.dataset.openCat;
+        draw();
+        return;
+      }
+
+      const navBatch = e.target.closest("[data-nav-batch]");
+      if (navBatch) {
+        batchSel.value = navBatch.dataset.navBatch;
+        catSel.value = "";
+        if (searchInp) searchInp.value = "";
+        draw();
+        return;
+      }
+
+      const navReset = e.target.closest("[data-nav-reset]");
+      if (navReset) {
+        batchSel.value = "";
+        catSel.value = "";
+        if (searchInp) searchInp.value = "";
+        draw();
+      }
+    });
 
     catSel.addEventListener("change", draw);
     batchSel.addEventListener("change", draw);
@@ -733,6 +960,22 @@ function roleRank(role) {
   return i >= 0 ? i : ROLE_ORDER.length;
 }
 
+function renderCommitteeCards(list) {
+  return list
+    .map((m, i) => ({ m, i }))
+    .sort((a, b) => roleRank(a.m.role) - roleRank(b.m.role) || a.i - b.i)
+    .map(x => x.m)
+    .map(m => `
+      <div class="card profile-card">
+        ${m.photo ? `<img src="${esc(m.photo)}" alt="${esc(m.name)}">` : `<div class="avatar" aria-label="No photo available">${AVATAR_SVG}</div>`}
+        <h3>${esc(m.name)}</h3>
+        <p>${esc(m.role)}</p>
+        ${m.note ? `<p class="member-note">${esc(m.note)}</p>` : ""}
+        ${m.email ? `<p><a href="mailto:${esc(m.email)}">${esc(m.email)}</a></p>` : ""}
+      </div>
+    `).join("");
+}
+
 async function renderCommittee() {
   const el = document.getElementById("committee-list");
   if (!el) return;
@@ -743,22 +986,30 @@ async function renderCommittee() {
       el.innerHTML = '<p class="empty">No committee records yet.</p>';
       return;
     }
-    const termOf = m => m.term || "1st Executive Committee";
-    const terms = [...new Set(items.map(termOf))].sort((a, b) => (parseInt(b, 10) || 0) - (parseInt(a, 10) || 0));
+    const termOf = m => m.term || "6th Executive Committee";
+    const isFirstTerm = t => String(t).trim().toLowerCase() === "1st executive committee";
+    const firstTermMembers = items.filter(m => isFirstTerm(termOf(m)));
+    const otherItems = items.filter(m => !isFirstTerm(termOf(m)));
+    const terms = [...new Set(otherItems.map(termOf))].sort((a, b) => (parseInt(b, 10) || 0) - (parseInt(a, 10) || 0));
+
     el.innerHTML = terms.map(term => `
       <h3>${esc(term)}</h3>
-      <div class="card-grid">
-        ${items.filter(m => termOf(m) === term).map((m, i) => ({ m, i })).sort((a, b) => roleRank(a.m.role) - roleRank(b.m.role) || a.i - b.i).map(x => x.m).map(m => `
-          <div class="card profile-card">
-            ${m.photo ? `<img src="${esc(m.photo)}" alt="${esc(m.name)}">` : `<div class="avatar" aria-label="No photo available">${AVATAR_SVG}</div>`}
-            <h3>${esc(m.name)}</h3>
-            <p>${esc(m.role)}</p>
-            ${m.note ? `<p class="member-note">${esc(m.note)}</p>` : ""}
-            ${m.email ? `<p><a href="mailto:${esc(m.email)}">${esc(m.email)}</a></p>` : ""}
-          </div>
-        `).join("")}
-      </div>
+      <div class="card-grid">${renderCommitteeCards(otherItems.filter(m => termOf(m) === term))}</div>
     `).join("");
+
+    const ec1Section = document.querySelector(".ec1-section");
+    if (ec1Section) {
+      const existingGrid = ec1Section.querySelector(".ec1-members-grid");
+      if (existingGrid) existingGrid.remove();
+      if (firstTermMembers.length) {
+        const membersWrap = document.createElement("div");
+        membersWrap.className = "card-grid ec1-members-grid";
+        membersWrap.style.marginBottom = "18px";
+        membersWrap.innerHTML = renderCommitteeCards(firstTermMembers);
+        const photoGrid = ec1Section.querySelector(".ec1-grid");
+        ec1Section.insertBefore(membersWrap, photoGrid || null);
+      }
+    }
   } catch (err) {
     el.innerHTML = `<p class="empty">${esc(err.message)}</p>`;
   }
@@ -807,7 +1058,9 @@ async function requireLogin() {
   try {
     const data = await api("/api/auth/me");
     const badge = document.getElementById("admin-user-badge");
-    if (badge && data.user) badge.textContent = "Society Admin";
+    if (badge && data.user) {
+      badge.textContent = data.user.full_name || data.user.username || "Society Admin";
+    }
     return data.user;
   } catch {
     location.href = "admin-login.html";
@@ -846,13 +1099,19 @@ function bindLogout() {
   });
 }
 
+const ALLOWED_CONTENT_TYPES = ["Notice", "Event", "Job"];
+function normalizeContentType(raw) {
+  const match = ALLOWED_CONTENT_TYPES.find(t => t.toLowerCase() === String(raw || "").trim().toLowerCase());
+  return match || "Notice";
+}
+
 /* ---- admin dashboard: notices/events/jobs table ---- */
 async function initAdminDashboard() {
   const table = document.getElementById("content-table-body");
   if (!table) return;
   if (!(await requireLogin())) return;
 
-  const type = new URLSearchParams(location.search).get("type") || "Notice";
+  const type = normalizeContentType(new URLSearchParams(location.search).get("type"));
   const statusFilterEl = document.getElementById("content-status-filter");
   const statsBar = document.getElementById("admin-stats-bar");
   document.querySelectorAll(".tab-link").forEach(t => t.classList.toggle("active", t.dataset.type === type));
@@ -862,12 +1121,16 @@ async function initAdminDashboard() {
   async function loadStats() {
     if (!statsBar) return;
     try {
-      const [allContent, resources, homeData, messages] = await Promise.all([
+      const results = await Promise.allSettled([
         api("/api/content?status=all"),
         api("/api/resources"),
         api("/api/home"),
         api("/api/contact")
       ]);
+      const allContent = results[0].status === "fulfilled" ? results[0].value : [];
+      const resources = results[1].status === "fulfilled" ? results[1].value : [];
+      const homeData = results[2].status === "fulfilled" ? results[2].value : {};
+      const messages = results[3].status === "fulfilled" ? results[3].value : [];
       const counts = { Notice: 0, Event: 0, Job: 0 };
       allContent.forEach(c => { if (counts[c.type] != null) counts[c.type] += 1; });
       const unreadCount = messages.filter(m => !m.is_read).length;
@@ -934,7 +1197,7 @@ async function initContentForm() {
 
   const $ = x => document.getElementById(x);
   const params = new URLSearchParams(location.search);
-  let type = params.get("type") || "Notice";
+  let type = normalizeContentType(params.get("type"));
   const id = params.get("id");
 
   function syncFields() {
@@ -942,15 +1205,18 @@ async function initContentForm() {
     $("type-field").value = type;
     $("company-row").style.display = type === "Job" ? "block" : "none";
     $("event-row").style.display = type === "Event" ? "block" : "none";
+    const imageRow = $("image-row");
+    if (imageRow) imageRow.style.display = type === "Job" ? "none" : "block";
     const backLink = document.querySelector("header a[href^='admin-dashboard.html']");
     if (backLink) backLink.href = "admin-dashboard.html?type=" + encodeURIComponent(type);
   }
   syncFields();
+  bindPhotoPreview("image-field", "image-preview");
 
   if (id) {
     try {
       const item = await api(`/api/content/${encodeURIComponent(id)}`);
-      type = item.type || type;
+      type = normalizeContentType(item.type || type);
       syncFields();
       $("title-field").value = item.title || "";
       $("desc-field").value = item.desc || "";
@@ -960,6 +1226,21 @@ async function initContentForm() {
       $("venue-field").value = item.venue || "";
       $("company-field").value = item.company || "";
       $("link-field").value = item.link || "";
+      const preview = $("image-preview");
+      if (preview) {
+        if (item.img) {
+          preview.src = item.img;
+          preview.dataset.existingSrc = item.img;
+          preview.style.display = "block";
+        } else {
+          preview.style.display = "none";
+          preview.dataset.existingSrc = "";
+        }
+      }
+      const rmWrap = $("image-remove-wrap");
+      const rmChk = $("image-remove");
+      if (rmWrap) rmWrap.style.display = item.img && type !== "Job" ? "inline-flex" : "none";
+      if (rmChk) rmChk.checked = false;
       const badge = $("form-status-badge");
       if (badge) {
         const isDraft = item.status === "Draft";
@@ -975,25 +1256,42 @@ async function initContentForm() {
   async function save(publish) {
     let link = $("link-field").value.trim();
     if (link && !/^https?:\/\//i.test(link)) link = "https://" + link;
-    const rec = {
-      type,
-      title: $("title-field").value.trim(),
-      desc: $("desc-field").value.trim(),
-      date: $("date-field").value,
-      time: type === "Event" ? $("time-field").value : "",
-      duration: type === "Event" ? $("duration-field").value : "",
-      venue: type === "Event" ? $("venue-field").value.trim() : "",
-      company: type === "Job" ? $("company-field").value.trim() : "",
-      link,
-      status: publish ? "Published" : "Draft"
-    };
-    if (!rec.title || !rec.date) { $("form-error").textContent = "Title and date are required."; return; }
+    const title = $("title-field").value.trim();
+    const desc = $("desc-field").value.trim();
+    const date = $("date-field").value;
+    if (!title || !date) { $("form-error").textContent = "Title and date are required."; return; }
+
+    const imageInput = $("image-field");
+    const imageFile = type !== "Job" && imageInput && imageInput.files ? imageInput.files[0] : null;
+    if (imageFile && imageFile.size > 10 * 1024 * 1024) {
+      $("form-error").textContent = "Photo must be under 10 MB.";
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append("type", type);
+    fd.append("title", title);
+    fd.append("desc", desc);
+    fd.append("date", date);
+    if (type === "Event") {
+      fd.append("time", $("time-field").value);
+      fd.append("duration", $("duration-field").value);
+      fd.append("venue", $("venue-field").value.trim());
+    }
+    if (type === "Job") {
+      fd.append("company", $("company-field").value.trim());
+    }
+    fd.append("link", link);
+    fd.append("status", publish ? "Published" : "Draft");
+    if (imageFile) fd.append("image", imageFile);
+    else if (id && type !== "Job" && $("image-remove")?.checked) fd.append("removePhoto", "true");
+
     $("form-error").textContent = "";
     try {
       if (id) {
-        await api(`/api/content/${encodeURIComponent(id)}`, { method: "PUT", body: rec });
+        await api(`/api/content/${encodeURIComponent(id)}`, { method: "PUT", body: fd });
       } else {
-        await api("/api/content", { method: "POST", body: rec });
+        await api("/api/content", { method: "POST", body: fd });
       }
       location.href = "admin-dashboard.html?type=" + encodeURIComponent(type);
     } catch (err) {
@@ -1044,6 +1342,7 @@ async function initResourceAdmin() {
             <td>${esc(r.category)}</td>
             <td>${esc(r.batch)}</td>
             <td><div class="act-group">
+              ${r.viewUrl ? `<a class="act-btn dl" href="${esc(r.viewUrl)}" target="_blank" rel="noopener">${ICONS.eye}<span>Open</span></a>` : ""}
               ${r.file ? `<a class="act-btn dl" href="${esc(r.file)}">${ICONS.download}<span>Download</span></a>` : ""}
               <a class="act-btn edit" href="#" onclick="editResource('${esc(r.id)}'); return false;">${ICONS.edit}<span>Edit</span></a>
               <a class="act-btn del" href="#" onclick="deleteResource('${esc(r.id)}'); return false;">${ICONS.trash}<span>Delete</span></a>
@@ -1275,6 +1574,7 @@ async function initGalleryAdmin() {
           });
           resetAlbumForm();
           await loadAlbums();
+          draw();
         } else {
           const created = await api("/api/gallery/albums", {
             method: "POST",
@@ -1283,6 +1583,7 @@ async function initGalleryAdmin() {
           resetAlbumForm();
           await loadAlbums();
           if (albumSel) albumSel.value = created.id;
+          draw();
         }
       } catch (err) {
         errEl.textContent = err.message;
@@ -1300,6 +1601,7 @@ async function initGalleryAdmin() {
 
     if (!title) { errEl.textContent = "File title is required."; return; }
     if (!file) { errEl.textContent = "Choose an image file."; return; }
+    if (file.size > 10 * 1024 * 1024) { errEl.textContent = "Image must be under 10 MB."; return; }
 
     const fd = new FormData();
     fd.append("title", title);
@@ -1410,7 +1712,7 @@ async function initAchievementAdmin() {
     if (!confirm("Delete this achievement?")) return;
     try {
       await api(`/api/achievements/${encodeURIComponent(id)}`, { method: "DELETE" });
-      if (editingId === id) resetForm();
+      if (String(editingId) === String(id)) resetForm();
       drawTable();
     } catch (err) {
       alert(err.message);
@@ -1425,6 +1727,8 @@ async function initAchievementAdmin() {
     const name = $("ach-name").value.trim();
     const title = $("ach-title").value.trim();
     if (!name || !title) { $("achievement-error").textContent = "Name and title are required."; return; }
+    const photoFile = $("ach-photo").files[0];
+    if (photoFile && photoFile.size > 10 * 1024 * 1024) { $("achievement-error").textContent = "Photo must be under 10 MB."; return; }
 
     const fd = new FormData();
     fd.append("name", name);
@@ -1435,7 +1739,6 @@ async function initAchievementAdmin() {
     fd.append("rank", $("ach-rank").value.trim());
     fd.append("teams", $("ach-teams").value.trim());
     fd.append("tags", $("ach-tags").value);
-    const photoFile = $("ach-photo").files[0];
     if (photoFile) fd.append("photo", photoFile);
     else if (editingId && $("ach-remove-photo")?.checked) fd.append("removePhoto", "true");
 
@@ -1530,14 +1833,26 @@ async function initCommitteeAdmin() {
 
   if (termFilter) termFilter.addEventListener("change", renderRows);
 
+  function setSelectValue(sel, val) {
+    if (!sel || !val) return;
+    const exists = Array.from(sel.options).some(o => o.value === val || o.text === val);
+    if (!exists) {
+      const opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = val;
+      sel.appendChild(opt);
+    }
+    sel.value = val;
+  }
+
   window.editCommitteeMember = function (id) {
     const m = itemsCache.find(x => String(x.id) === String(id));
     if (!m) return;
     editingId = id;
-    $("mem-term").value = m.term || "6th Executive Committee";
+    setSelectValue($("mem-term"), m.term || "6th Executive Committee");
     $("mem-name").value = m.name || "";
     const roleVal = String(m.role || "").replace(/Organising/g, "Organizing");
-    $("mem-role").value = roleVal;
+    setSelectValue($("mem-role"), roleVal);
     $("mem-note").value = m.note || "";
     $("mem-email").value = m.email || "";
     const preview = $("mem-photo-preview");
@@ -1586,6 +1901,7 @@ async function initCommitteeAdmin() {
     const photoFile = $("mem-photo").files[0];
 
     if (!name || !role) { $("committee-error").textContent = "Name and role are required."; return; }
+    if (photoFile && photoFile.size > 8 * 1024 * 1024) { $("committee-error").textContent = "Photo must be under 8 MB."; return; }
 
     const fd = new FormData();
     fd.append("term", term);

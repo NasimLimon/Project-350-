@@ -44,6 +44,12 @@
       </div>
       <label for="link-field">Link (optional)</label>
       <input type="text" id="link-field" maxlength="500" placeholder="https://...">
+      <div id="image-row" style="display:none;">
+        <label for="image-field">Banner / photo (optional, max 10 MB)</label>
+        <input type="file" id="image-field" accept="image/*">
+        <img id="image-preview" alt="Content preview" style="display:none; width:120px; height:80px; object-fit:cover; border-radius:8px; margin-top:8px;">
+        <label id="image-remove-wrap" class="inline-check" style="display:none;"><input type="checkbox" id="image-remove"> Remove current photo</label>
+      </div>
       <p id="form-error" class="error"></p>
       <div class="btn-row">
         <button type="button" id="save-draft-btn" class="secondary">Save as draft</button>
@@ -69,8 +75,8 @@
         <p>
           Software Society, IICT, SUST<br>
           Sylhet, Bangladesh<br>
-          Phone: 8801723459245<br>
-          Website: <a href="index.html">http://www.swesociety.com</a><br>
+          Phone: <a href="tel:+8801723459245">+880 1723-459245</a><br>
+          Website: <a href="index.html">Software Society, SUST</a><br>
           Email: <a href="mailto:softwaresociety@sust.edu">softwaresociety@sust.edu</a>
         </p>
       </div>

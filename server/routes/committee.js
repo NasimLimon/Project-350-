@@ -11,7 +11,7 @@ const { parsePositiveId, isValidEmail } = require("../utils/validate");
 
 const router = express.Router();
 
-function validateCommitteePayload(body, fallbackTerm = "6th Executive Committee") {
+function validateCommitteePayload(body, fallbackTerm = "7th Executive Committee") {
   const term = String(body.term || fallbackTerm).trim();
   const name = String(body.name || "").trim();
   const role = String(body.role || "").trim();

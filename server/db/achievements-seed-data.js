@@ -679,5 +679,38 @@ module.exports = [
       "Software Society"
     ],
     "photo": "images/achievements/ach-43.jpg"
+  },
+  {
+    "id": "static-ach-44",
+    "name": "Team Quad Cortex",
+    "title": "Inter University AI Builders Hackathon 2026",
+    "desc": "Team Quad Cortex from the Department of SWE, IICT, SUST emerged as Champions at the Inter University AI Builders Hackathon 2026, organized by Metropolitan University, winning a BDT 20,000 prize. Team Members: Md. Yak Safu, Junayed Siddique, Ashraful Islam and Ayman Chowdhury.",
+    "date": "2026",
+    "rank": "Champion",
+    "venue": "Metropolitan University",
+    "teams": "",
+    "tags": [
+      "AI",
+      "Hackathon",
+      "Champion",
+      "Metropolitan University"
+    ],
+    "photo": "images/achievements/ach-44.jpg"
+  },
+  {
+    "id": "static-ach-45",
+    "name": "Team Protikriti",
+    "title": "NASA Space Apps Challenge 2026",
+    "desc": "Shaeakh Ahmed Chowdhury (SUST SWE '20) and Team Protikriti emerged as Sylhet Regional Champions at the NASA Space Apps Challenge 2026. Team Members: Shaeakh (SUST SWE '20), Ratul (CU CSE), Muntaha (SUST PME '21), Orthi (SUST PME '21), Prima (SUST PME '21) and Farok (SUST PME '22).",
+    "date": "2026",
+    "rank": "Sylhet Regional Champion",
+    "venue": "Sylhet",
+    "teams": "",
+    "tags": [
+      "NASA Space Apps",
+      "Champion",
+      "Sylhet Regional"
+    ],
+    "photo": "images/achievements/ach-45.jpg"
   }
 ];

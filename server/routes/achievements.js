@@ -8,6 +8,7 @@ const {
   deleteUploadedMediaAsset
 } = require("../db/media");
 const { parsePositiveId, isValidAchievementDate } = require("../utils/validate");
+const { parseTags, mapAchievementRow } = require("../utils/mappers");
 
 const router = express.Router();
 
@@ -39,40 +40,12 @@ function validateAchievementPayload(body) {
   return { data: { name, title, desc, date, venue, rank, teams, tags } };
 }
 
-function parseTags(raw) {
-  if (Array.isArray(raw)) return raw.map((t) => String(t).trim()).filter(Boolean);
-  if (typeof raw === "string") {
-    try {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
-    } catch {
-      return raw.split(",").map((t) => t.trim()).filter(Boolean);
-    }
-  }
-  return [];
-}
-
-function mapRow(a) {
-  return {
-    id: String(a.id),
-    name: a.name,
-    title: a.title,
-    desc: a.description || "",
-    date: a.achieved_date || "",
-    venue: a.venue || "",
-    rank: a.rank_label || "",
-    teams: a.teams_count || "",
-    tags: parseTags(a.tags_json),
-    photo: a.photo_path || ""
-  };
-}
-
 router.get("/", async (_req, res, next) => {
   try {
     const [rows] = await pool.query(
       "SELECT * FROM achievements ORDER BY (achieved_date = '') ASC, achieved_date DESC, id DESC"
     );
-    res.json(rows.map(mapRow));
+    res.json(rows.map(mapAchievementRow));
   } catch (err) {
     next(err);
   }
@@ -107,7 +80,7 @@ router.post("/", requireAuth, uploadAchievement.single("photo"), async (req, res
     }
 
     const [rows] = await pool.query("SELECT * FROM achievements WHERE id = ?", [result.insertId]);
-    res.status(201).json(mapRow(rows[0]));
+    res.status(201).json(mapAchievementRow(rows[0]));
   } catch (err) {
     next(err);
   }
@@ -160,7 +133,7 @@ router.put("/:id", requireAuth, uploadAchievement.single("photo"), async (req, r
     if (req.file || shouldRemovePhoto) removeUploadedFile(existing[0].photo_path);
 
     const [rows] = await pool.query("SELECT * FROM achievements WHERE id = ?", [id]);
-    res.json(mapRow(rows[0]));
+    res.json(mapAchievementRow(rows[0]));
   } catch (err) {
     next(err);
   }

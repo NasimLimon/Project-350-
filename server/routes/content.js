@@ -1,6 +1,13 @@
 const express = require("express");
 const { pool } = require("../config/db");
 const { optionalAuth, requireAuth } = require("../middleware/auth");
+const { uploadContent, removeUploadedFile } = require("../middleware/upload");
+const {
+  createUploadedImagePath,
+  saveMediaAsset,
+  deleteUploadedMediaAsset
+} = require("../db/media");
+const { mapContentRow } = require("../utils/mappers");
 const {
   parsePositiveId,
   isValidDateStr,
@@ -49,23 +56,6 @@ function validateContentPayload(body, type) {
   };
 }
 
-function mapRow(r) {
-  return {
-    id: String(r.id),
-    type: r.type,
-    title: r.title,
-    desc: r.description || "",
-    date: r.event_date,
-    time: r.start_time || "",
-    duration: r.duration_hours != null ? String(Number(r.duration_hours)) : "",
-    venue: r.venue || "",
-    company: r.company || "",
-    link: r.external_link || "",
-    status: r.status,
-    created_at: r.created_at
-  };
-}
-
 router.get("/", optionalAuth, async (req, res, next) => {
   try {
     const { type, status } = req.query;
@@ -95,7 +85,7 @@ router.get("/", optionalAuth, async (req, res, next) => {
       " ORDER BY event_date DESC, id DESC";
 
     const [rows] = await pool.query(sql, params);
-    res.json(rows.map(mapRow));
+    res.json(rows.map(mapContentRow));
   } catch (err) {
     next(err);
   }
@@ -110,34 +100,51 @@ router.get("/:id", optionalAuth, async (req, res, next) => {
     if (!item || (item.status === "Draft" && !req.admin)) {
       return res.status(404).json({ error: "Content item not found." });
     }
-    res.json(mapRow(item));
+    res.json(mapContentRow(item));
   } catch (err) {
     next(err);
   }
 });
 
-router.post("/", requireAuth, async (req, res, next) => {
+router.post("/", requireAuth, uploadContent.single("image"), async (req, res, next) => {
   try {
     const type = String(req.body.type || "Notice");
     const validated = validateContentPayload(req.body, type);
     if (validated.error) return res.status(400).json({ error: validated.error });
     const d = validated.data;
 
-    const [result] = await pool.query(
-      `INSERT INTO content_items
-       (type, title, description, event_date, start_time, duration_hours, venue, company, external_link, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [d.type, d.title, d.desc, d.date, d.time, d.duration, d.venue, d.company, d.link, d.status]
-    );
+    const hasImage = Boolean(req.file && type !== "Job");
+    const imagePath = hasImage ? createUploadedImagePath("content", req.file.mimetype) : null;
+
+    const conn = await pool.getConnection();
+    let result;
+    try {
+      await conn.beginTransaction();
+      if (hasImage) {
+        await saveMediaAsset(conn, imagePath, req.file.mimetype, req.file.buffer);
+      }
+      [result] = await conn.query(
+        `INSERT INTO content_items
+         (type, title, description, event_date, start_time, duration_hours, venue, company, external_link, image_path, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [d.type, d.title, d.desc, d.date, d.time, d.duration, d.venue, d.company, d.link, imagePath, d.status]
+      );
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
 
     const [rows] = await pool.query("SELECT * FROM content_items WHERE id = ?", [result.insertId]);
-    res.status(201).json(mapRow(rows[0]));
+    res.status(201).json(mapContentRow(rows[0]));
   } catch (err) {
     next(err);
   }
 });
 
-router.put("/:id", requireAuth, async (req, res, next) => {
+router.put("/:id", requireAuth, uploadContent.single("image"), async (req, res, next) => {
   try {
     const id = parsePositiveId(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid content ID." });
@@ -148,16 +155,42 @@ router.put("/:id", requireAuth, async (req, res, next) => {
     if (validated.error) return res.status(400).json({ error: validated.error });
     const d = validated.data;
 
-    await pool.query(
-      `UPDATE content_items
-       SET title = ?, description = ?, event_date = ?, start_time = ?, duration_hours = ?,
-           venue = ?, company = ?, external_link = ?, status = ?
-       WHERE id = ?`,
-      [d.title, d.desc, d.date, d.time, d.duration, d.venue, d.company, d.link, d.status, id]
-    );
+    const hasImage = Boolean(req.file && existing[0].type !== "Job");
+    const shouldRemoveImage = !hasImage && req.body.removePhoto === "true";
+    let imagePath = existing[0].image_path || null;
+    if (hasImage) {
+      imagePath = createUploadedImagePath("content", req.file.mimetype);
+    } else if (shouldRemoveImage) {
+      imagePath = null;
+    }
+
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      if (hasImage) {
+        await saveMediaAsset(conn, imagePath, req.file.mimetype, req.file.buffer);
+      }
+      await conn.query(
+        `UPDATE content_items
+         SET title = ?, description = ?, event_date = ?, start_time = ?, duration_hours = ?,
+             venue = ?, company = ?, external_link = ?, image_path = ?, status = ?
+         WHERE id = ?`,
+        [d.title, d.desc, d.date, d.time, d.duration, d.venue, d.company, d.link, imagePath, d.status, id]
+      );
+      if (hasImage || shouldRemoveImage) {
+        await deleteUploadedMediaAsset(conn, existing[0].image_path);
+      }
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+    if (hasImage || shouldRemoveImage) removeUploadedFile(existing[0].image_path);
 
     const [rows] = await pool.query("SELECT * FROM content_items WHERE id = ?", [id]);
-    res.json(mapRow(rows[0]));
+    res.json(mapContentRow(rows[0]));
   } catch (err) {
     next(err);
   }
@@ -167,8 +200,22 @@ router.delete("/:id", requireAuth, async (req, res, next) => {
   try {
     const id = parsePositiveId(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid content ID." });
-    const [result] = await pool.query("DELETE FROM content_items WHERE id = ?", [id]);
-    if (!result.affectedRows) return res.status(404).json({ error: "Content item not found." });
+    const [rows] = await pool.query("SELECT * FROM content_items WHERE id = ? LIMIT 1", [id]);
+    if (!rows[0]) return res.status(404).json({ error: "Content item not found." });
+
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await conn.query("DELETE FROM content_items WHERE id = ?", [id]);
+      await deleteUploadedMediaAsset(conn, rows[0].image_path);
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+    removeUploadedFile(rows[0].image_path);
     res.json({ ok: true });
   } catch (err) {
     next(err);

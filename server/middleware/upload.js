@@ -59,6 +59,7 @@ function removeUploadedFile(publicPath) {
 
 module.exports = {
   uploadResource: makeUploader("resources", { allowAnyFile: true, maxSizeMb: 25 }),
+  uploadContent: makeUploader("content", { storeInMemory: true, maxSizeMb: 10 }),
   uploadGallery: makeUploader("gallery", { storeInMemory: true, maxSizeMb: 10 }),
   uploadAchievement: makeUploader("achievements", { storeInMemory: true, maxSizeMb: 10 }),
   uploadCommittee: makeUploader("committee", { storeInMemory: true, maxSizeMb: 8 }),

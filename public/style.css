@@ -910,6 +910,10 @@ form .btn-submit {
     cursor: zoom-in;
 }
 
+#admin-gallery-grid .gallery-item {
+    cursor: default;
+}
+
 .gallery-item img {
     width: 100%;
     height: 100%;
@@ -1403,3 +1407,10 @@ tr.msg-unread td {
 .det-hl li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .det-hl li:nth-child(even)::before { background: var(--brand-light); }
 .det-wrap .tags { margin-top: 16px; }
+.res-viewer-wrap { margin-top: 18px; }
+.res-viewer-frame { width: 100%; height: 68vh; min-height: 380px; border: 1px solid #26334d; border-radius: 12px; background: #fff; display: block; }
+.res-viewer-img { max-width: 100%; max-height: 68vh; border-radius: 12px; border: 1px solid #26334d; display: block; margin: 0 auto; background: #0b1120; }
+.res-viewer-video { width: 100%; max-height: 68vh; border-radius: 12px; border: 1px solid #26334d; background: #000; display: block; }
+.res-viewer-code { background: #0b1120; color: #e2e8f0; border: 1px solid #26334d; border-radius: 12px; padding: 16px; max-height: 62vh; overflow: auto; font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.res-viewer-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.res-viewer-actions .ss-btn { flex: 0 1 auto; min-width: 150px; }

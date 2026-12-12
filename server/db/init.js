@@ -12,6 +12,16 @@ async function initDatabase() {
   const conn = await createRootConnection();
   try {
     await conn.query(sql);
+    const dbSafe = DB_NAME.replace(/`/g, "");
+    const [cols] = await conn.query(
+      `SHOW COLUMNS FROM \`${dbSafe}\`.\`content_items\` LIKE 'image_path'`
+    );
+    if (!cols.length) {
+      await conn.query(
+        `ALTER TABLE \`${dbSafe}\`.\`content_items\`
+         ADD COLUMN \`image_path\` VARCHAR(500) DEFAULT NULL AFTER \`external_link\``
+      );
+    }
     console.log(`Database "${DB_NAME}" and all tables initialized successfully.`);
   } finally {
     await conn.end();

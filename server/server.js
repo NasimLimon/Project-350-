@@ -27,8 +27,18 @@ fs.mkdirSync(UPLOADS_RESOURCES_DIR, { recursive: true });
 // Validate JWT secret early when running in production
 getSecret();
 
-if (process.env.TRUST_PROXY !== "false") {
-  app.set("trust proxy", Number(process.env.TRUST_PROXY || 1));
+function parseTrustProxy(raw) {
+  if (raw === undefined || raw === "") return 1;
+  const val = String(raw).trim().toLowerCase();
+  if (val === "false" || val === "0") return false;
+  if (val === "true") return true;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : String(raw).trim();
+}
+
+const trustProxyValue = parseTrustProxy(process.env.TRUST_PROXY);
+if (trustProxyValue !== false) {
+  app.set("trust proxy", trustProxyValue);
 }
 
 const allowedOrigins = (process.env.CORS_ORIGIN || "")
@@ -63,7 +73,12 @@ for (const page of ["achievements", "gallery", "resources", "committee", "contac
 }
 
 app.get(/^\/(images|uploads)\/(.+)$/, async (req, res, next) => {
-  const assetPath = `${req.params[0]}/${req.params[1]}`.replace(/\\/g, "/");
+  const subPath = String(req.params[1] || "").replace(/\\/g, "/");
+  if (subPath.includes("..")) return res.status(400).json({ error: "Invalid asset path." });
+  if (req.params[0] === "uploads" && (subPath === "resources" || subPath.startsWith("resources/"))) {
+    return next();
+  }
+  const assetPath = `${req.params[0]}/${subPath}`;
   const isImage = req.params[0] === "images" || Boolean(imageMimeType(assetPath));
   if (!isImage) return next();
 
@@ -85,7 +100,9 @@ app.get("/api/health", async (_req, res) => {
     await pool.query("SELECT 1");
     res.json({ ok: true, database: "connected" });
   } catch (err) {
-    res.status(503).json({ ok: false, database: "disconnected", error: err.message });
+    const payload = { ok: false, database: "disconnected" };
+    if (process.env.NODE_ENV !== "production") payload.error = err.message;
+    res.status(503).json(payload);
   }
 });
 
@@ -116,7 +133,12 @@ app.use((err, _req, res, _next) => {
     return res.status(400).json({ error: err.message });
   }
   console.error(err);
-  res.status(err.status || 500).json({ error: err.message || "Internal server error." });
+  const status = err.status || 500;
+  const message =
+    status >= 500 && process.env.NODE_ENV === "production"
+      ? "Internal server error."
+      : err.message || "Internal server error.";
+  res.status(status).json({ error: message });
 });
 
 if (require.main === module) {

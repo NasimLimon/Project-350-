@@ -33,7 +33,19 @@ function mapAlbumRow(a, photos = []) {
   };
 }
 
-function validateAlbumPayload(body) {
+function parseAlbumSortYear(rawSortYear, yearLabel, fallbackYear = 0) {
+  if (rawSortYear !== undefined && rawSortYear !== null && String(rawSortYear).trim() !== "") {
+    const parsed = parseInt(rawSortYear, 10);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  const matches = String(yearLabel || "").match(/\d{4}/g);
+  if (matches && matches.length) {
+    return parseInt(matches[matches.length - 1], 10);
+  }
+  return fallbackYear;
+}
+
+function validateAlbumPayload(body, existingSortYear = 0) {
   const title = String(body.title || "").trim();
   if (!title) return { error: "Album title is required." };
   if (title.length > 255) return { error: "Album title must be 255 characters or fewer." };
@@ -41,7 +53,7 @@ function validateAlbumPayload(body) {
   const yearLabel = String(body.year || "").trim();
   if (yearLabel.length > 30) return { error: "Year label must be 30 characters or fewer." };
 
-  const sortYear = parseInt(body.sortYear, 10) || parseInt(yearLabel, 10) || new Date().getFullYear();
+  const sortYear = parseAlbumSortYear(body.sortYear, yearLabel, existingSortYear);
   const tagline = String(body.tagline || "").trim();
   if (tagline.length > 255) return { error: "Tagline must be 255 characters or fewer." };
 
@@ -134,7 +146,7 @@ router.get("/photos", async (req, res, next) => {
 
 router.post("/albums", requireAuth, async (req, res, next) => {
   try {
-    const validated = validateAlbumPayload(req.body);
+    const validated = validateAlbumPayload(req.body, existing[0].sort_year || 0);
     if (validated.error) return res.status(400).json({ error: validated.error });
     const d = validated.data;
     const slug = slugify(req.body.slug || d.title) + "-" + Date.now().toString(36).slice(-4);
@@ -158,7 +170,7 @@ router.put("/albums/:id", requireAuth, async (req, res, next) => {
     const [existing] = await pool.query("SELECT * FROM gallery_albums WHERE id = ? LIMIT 1", [id]);
     if (!existing[0]) return res.status(404).json({ error: "Album not found." });
 
-    const validated = validateAlbumPayload(req.body);
+    const validated = validateAlbumPayload(req.body, existing[0].sort_year || 0);
     if (validated.error) return res.status(400).json({ error: validated.error });
     const d = validated.data;
 
