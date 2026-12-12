@@ -17,6 +17,7 @@ const baseConfig = {
   connectionLimit: Number(process.env.DB_POOL_LIMIT || 10),
   queueLimit: 0,
   connectTimeout: 10000,
+  allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL !== "false",
   charset: "utf8mb4",
   dateStrings: true,
   ...(sslConfig ? { ssl: sslConfig } : {})

@@ -189,6 +189,20 @@ function esc(s) {
   }[c]));
 }
 
+function getSenderInitials(name, email) {
+  const source = String(name || email || "?").trim();
+  const parts = source.split(/[\s@._-]+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
+function getAvatarTone(value) {
+  let hash = 0;
+  for (const char of String(value || "")) hash = ((hash * 31) + char.charCodeAt(0)) >>> 0;
+  return (hash % 5) + 1;
+}
+
 function safeUrl(u) {
   u = String(u || "").trim();
   return /^https?:\/\//i.test(u) ? u : "";
@@ -793,7 +807,7 @@ async function requireLogin() {
   try {
     const data = await api("/api/auth/me");
     const badge = document.getElementById("admin-user-badge");
-    if (badge && data.user) badge.textContent = data.user.full_name || data.user.username;
+    if (badge && data.user) badge.textContent = "Society Admin";
     return data.user;
   } catch {
     location.href = "admin-login.html";
@@ -1622,8 +1636,23 @@ async function initMessagesAdmin() {
     tbody.innerHTML = filtered.length
       ? filtered.map(m => `
         <tr class="${m.is_read ? "" : "msg-unread"}">
-          <td><strong>${esc(m.name)}</strong><br><small>${esc(m.email)}</small></td>
-          <td>${m.subject ? `<strong>${esc(m.subject)}</strong><br>` : ""}${esc(m.message)}</td>
+          <td>
+            <div class="sender-profile">
+              <span class="sender-avatar sender-avatar-${getAvatarTone(m.email || m.name)}">${esc(getSenderInitials(m.name, m.email))}</span>
+              <div class="sender-details">
+                <strong class="sender-name">${esc(m.name)}</strong>
+                <a class="sender-email" href="mailto:${esc(m.email)}" title="Send email to ${esc(m.email)}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M22 7l-10 6L2 7"></path></svg>
+                  <span>${esc(m.email)}</span>
+                </a>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="message-cell-content">
+              ${m.subject ? `<strong>${esc(m.subject)}</strong><br>` : ""}${esc(m.message)}
+            </div>
+          </td>
           <td>${esc(String(m.created_at || "").slice(0, 16).replace("T", " "))}</td>
           <td><span class="status-pill ${m.is_read ? "pub" : "draft"}">${m.is_read ? "Read" : "Unread"}</span></td>
           <td><div class="act-group">

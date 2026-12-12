@@ -1,11 +1,11 @@
 const path = require("path");
 const bcrypt = require("bcryptjs");
-const achievementSeedData = require("./achievements-seed-data");
-const committeeSeedData = require("./committee-seed-data");
+const achievementSeedData = require("../db/achievements-seed-data");
+const committeeSeedData = require("../db/committee-seed-data");
 require("dotenv").config({ path: path.join(__dirname, "../../.env") });
 
 const { pool } = require("../config/db");
-const { initDatabase } = require("./init");
+const { initDatabase } = require("../db/init");
 
 const nums = (dir, name, n) =>
   Array.from({ length: n }, (_, i) => `images/gallery/${dir}/${name}-${i + 1}.jpg`);
